@@ -1,0 +1,1279 @@
+{
+  "user_profile": {},
+  "core_preferences": {
+    "high_importance_task": 0.9,
+    "high_importance_general": 1.0
+  },
+  "learned_patterns": {
+    "pattern_-7100252100189532231": {
+      "data": {
+        "content": "你好，我想了解Python编程",
+        "category": "query",
+        "first_seen": 1768388908.114888
+      },
+      "learned_at": 1768388908.114901,
+      "confidence": 0.5
+    },
+    "pattern_5086073224300138463": {
+      "data": {
+        "content": "我对机器学习很感兴趣",
+        "category": "preference",
+        "first_seen": 1768388908.1150458
+      },
+      "learned_at": 1768388908.115055,
+      "confidence": 0.5
+    },
+    "pattern_-8088343386273190536": {
+      "data": {
+        "content": "请帮我分析这份代码",
+        "category": "task",
+        "first_seen": 1768388908.115135
+      },
+      "learned_at": 1768388908.115206,
+      "confidence": 0.5
+    },
+    "pattern_-3593074620770594885": {
+      "data": {
+        "content": "我通常在晚上学习",
+        "category": "habit",
+        "first_seen": 1768388908.115268
+      },
+      "learned_at": 1768388908.115272,
+      "confidence": 0.5
+    },
+    "pattern_-8996850428483748007": {
+      "data": {
+        "content": "我不喜欢太详细的解释",
+        "category": "feedback",
+        "first_seen": 1768388908.1153421
+      },
+      "learned_at": 1768388908.115346,
+      "confidence": 0.5
+    },
+    "pattern_-6008600241122659250": {
+      "data": {
+        "content": "这个解释很清楚",
+        "category": "response",
+        "first_seen": 1768388908.115416
+      },
+      "learned_at": 1768388908.1154199,
+      "confidence": 0.5
+    },
+    "pattern_6032907587447060013": {
+      "data": {
+        "content": "我需要机器学习的基础知识",
+        "category": "query",
+        "first_seen": 1768388908.1154938
+      },
+      "learned_at": 1768388908.115498,
+      "confidence": 0.5
+    },
+    "pattern_5297784815069511000": {
+      "data": {
+        "content": "你好，我想了解Python编程",
+        "category": "query",
+        "first_seen": 1768388941.253728
+      },
+      "learned_at": 1768388941.253742,
+      "confidence": 0.5
+    },
+    "pattern_2665112731265103454": {
+      "data": {
+        "content": "我对机器学习很感兴趣",
+        "category": "preference",
+        "first_seen": 1768388941.253911
+      },
+      "learned_at": 1768388941.253919,
+      "confidence": 0.5
+    },
+    "pattern_673916256913659878": {
+      "data": {
+        "content": "请帮我分析这份代码",
+        "category": "task",
+        "first_seen": 1768388941.2540312
+      },
+      "learned_at": 1768388941.2541351,
+      "confidence": 0.5
+    },
+    "pattern_5665524963507637471": {
+      "data": {
+        "content": "我通常在晚上学习",
+        "category": "habit",
+        "first_seen": 1768388941.254238
+      },
+      "learned_at": 1768388941.254242,
+      "confidence": 0.5
+    },
+    "pattern_-1210899958463277992": {
+      "data": {
+        "content": "我不喜欢太详细的解释",
+        "category": "feedback",
+        "first_seen": 1768388941.2543428
+      },
+      "learned_at": 1768388941.254347,
+      "confidence": 0.5
+    },
+    "pattern_2817158970899542812": {
+      "data": {
+        "content": "这个解释很清楚",
+        "category": "response",
+        "first_seen": 1768388941.254452
+      },
+      "learned_at": 1768388941.254456,
+      "confidence": 0.5
+    },
+    "pattern_2734294459231533885": {
+      "data": {
+        "content": "我需要机器学习的基础知识",
+        "category": "query",
+        "first_seen": 1768388941.254567
+      },
+      "learned_at": 1768388941.25457,
+      "confidence": 0.5
+    },
+    "pattern_3282142321223493156": {
+      "data": {
+        "content": "用户问候",
+        "category": "general",
+        "first_seen": 1768497442.8472629
+      },
+      "learned_at": 1768497442.847668,
+      "confidence": 0.5
+    },
+    "pattern_539672537561279070": {
+      "data": {
+        "content": "技术问题咨询",
+        "category": "general",
+        "first_seen": 1768497442.850501
+      },
+      "learned_at": 1768497442.850683,
+      "confidence": 0.5
+    },
+    "pattern_-7255096949062439019": {
+      "data": {
+        "content": "Python编程问题",
+        "category": "general",
+        "first_seen": 1768497442.853528
+      },
+      "learned_at": 1768497442.8537128,
+      "confidence": 0.5
+    },
+    "pattern_3427919170882159949": {
+      "data": {
+        "content": "天气查询",
+        "category": "general",
+        "first_seen": 1768497442.853903
+      },
+      "learned_at": 1768497442.8540769,
+      "confidence": 0.5
+    },
+    "pattern_575951710839133439": {
+      "data": {
+        "content": "机器学习讨论",
+        "category": "general",
+        "first_seen": 1768497442.854235
+      },
+      "learned_at": 1768497442.8544,
+      "confidence": 0.5
+    },
+    "pattern_692262080008437841": {
+      "data": {
+        "content": "用户首次访问",
+        "category": "general",
+        "first_seen": 1768497442.858656
+      },
+      "learned_at": 1768497442.85887,
+      "confidence": 0.5
+    },
+    "pattern_4555564529998898647": {
+      "data": {
+        "content": "记忆项目0",
+        "category": "general",
+        "first_seen": 1768497442.8619142
+      },
+      "learned_at": 1768497442.86214,
+      "confidence": 0.5
+    },
+    "pattern_-1821220411571209997": {
+      "data": {
+        "content": "记忆项目1",
+        "category": "general",
+        "first_seen": 1768497442.862319
+      },
+      "learned_at": 1768497442.862496,
+      "confidence": 0.5
+    },
+    "pattern_-5555432241646850010": {
+      "data": {
+        "content": "记忆项目2",
+        "category": "general",
+        "first_seen": 1768497442.862668
+      },
+      "learned_at": 1768497442.8628402,
+      "confidence": 0.5
+    },
+    "pattern_-9040285434142879731": {
+      "data": {
+        "content": "记忆项目3",
+        "category": "general",
+        "first_seen": 1768497442.863015
+      },
+      "learned_at": 1768497442.86319,
+      "confidence": 0.5
+    },
+    "pattern_4262071288106004452": {
+      "data": {
+        "content": "记忆项目4",
+        "category": "general",
+        "first_seen": 1768497442.863368
+      },
+      "learned_at": 1768497442.8635468,
+      "confidence": 0.5
+    },
+    "pattern_-6335334968581663324": {
+      "data": {
+        "content": "记忆项目5",
+        "category": "general",
+        "first_seen": 1768497442.863728
+      },
+      "learned_at": 1768497442.8639119,
+      "confidence": 0.5
+    },
+    "pattern_-3431175993138701625": {
+      "data": {
+        "content": "记忆项目6",
+        "category": "general",
+        "first_seen": 1768497442.864095
+      },
+      "learned_at": 1768497442.864288,
+      "confidence": 0.5
+    },
+    "pattern_6746824166125094563": {
+      "data": {
+        "content": "记忆项目7",
+        "category": "general",
+        "first_seen": 1768497442.864515
+      },
+      "learned_at": 1768497442.864722,
+      "confidence": 0.5
+    },
+    "pattern_1513268663812747100": {
+      "data": {
+        "content": "记忆项目8",
+        "category": "general",
+        "first_seen": 1768497442.8649201
+      },
+      "learned_at": 1768497442.86512,
+      "confidence": 0.5
+    },
+    "pattern_5643180062778571380": {
+      "data": {
+        "content": "记忆项目9",
+        "category": "general",
+        "first_seen": 1768497442.8653498
+      },
+      "learned_at": 1768497442.86559,
+      "confidence": 0.5
+    },
+    "pattern_2670137453183026029": {
+      "data": {
+        "content": "记忆项目10",
+        "category": "general",
+        "first_seen": 1768497442.865824
+      },
+      "learned_at": 1768497442.8660328,
+      "confidence": 0.5
+    },
+    "pattern_9096694687015883117": {
+      "data": {
+        "content": "记忆项目11",
+        "category": "general",
+        "first_seen": 1768497442.866245
+      },
+      "learned_at": 1768497442.866519,
+      "confidence": 0.5
+    },
+    "pattern_-3956899017295699134": {
+      "data": {
+        "content": "记忆项目12",
+        "category": "general",
+        "first_seen": 1768497442.866795
+      },
+      "learned_at": 1768497442.8670669,
+      "confidence": 0.5
+    },
+    "pattern_-3989569456585597394": {
+      "data": {
+        "content": "记忆项目13",
+        "category": "general",
+        "first_seen": 1768497442.867404
+      },
+      "learned_at": 1768497442.8677871,
+      "confidence": 0.5
+    },
+    "pattern_2467032229004108424": {
+      "data": {
+        "content": "记忆项目14",
+        "category": "general",
+        "first_seen": 1768497442.8680692
+      },
+      "learned_at": 1768497442.868363,
+      "confidence": 0.5
+    },
+    "pattern_2302294806267279661": {
+      "data": {
+        "content": "记忆项目15",
+        "category": "general",
+        "first_seen": 1768497442.868639
+      },
+      "learned_at": 1768497442.86891,
+      "confidence": 0.5
+    },
+    "pattern_6028833095231040892": {
+      "data": {
+        "content": "记忆项目16",
+        "category": "general",
+        "first_seen": 1768497442.869187
+      },
+      "learned_at": 1768497442.869463,
+      "confidence": 0.5
+    },
+    "pattern_6701291968200948896": {
+      "data": {
+        "content": "记忆项目17",
+        "category": "general",
+        "first_seen": 1768497442.869737
+      },
+      "learned_at": 1768497442.870015,
+      "confidence": 0.5
+    },
+    "pattern_3254185789358410055": {
+      "data": {
+        "content": "记忆项目18",
+        "category": "general",
+        "first_seen": 1768497442.8702981
+      },
+      "learned_at": 1768497442.870603,
+      "confidence": 0.5
+    },
+    "pattern_-3409263467532229743": {
+      "data": {
+        "content": "记忆项目19",
+        "category": "general",
+        "first_seen": 1768497442.870881
+      },
+      "learned_at": 1768497442.871138,
+      "confidence": 0.5
+    },
+    "pattern_-3364942430811090251": {
+      "data": {
+        "content": "记忆项目20",
+        "category": "general",
+        "first_seen": 1768497442.871406
+      },
+      "learned_at": 1768497442.87169,
+      "confidence": 0.5
+    },
+    "pattern_-750232137505815229": {
+      "data": {
+        "content": "记忆项目21",
+        "category": "general",
+        "first_seen": 1768497442.871989
+      },
+      "learned_at": 1768497442.872287,
+      "confidence": 0.5
+    },
+    "pattern_-2167731056080717196": {
+      "data": {
+        "content": "记忆项目22",
+        "category": "general",
+        "first_seen": 1768497442.872572
+      },
+      "learned_at": 1768497442.872871,
+      "confidence": 0.5
+    },
+    "pattern_2001419867728647915": {
+      "data": {
+        "content": "记忆项目23",
+        "category": "general",
+        "first_seen": 1768497442.873173
+      },
+      "learned_at": 1768497442.8734772,
+      "confidence": 0.5
+    },
+    "pattern_-389884713393894334": {
+      "data": {
+        "content": "记忆项目24",
+        "category": "general",
+        "first_seen": 1768497442.8737862
+      },
+      "learned_at": 1768497442.874105,
+      "confidence": 0.5
+    },
+    "pattern_-5831910297922449179": {
+      "data": {
+        "content": "记忆项目25",
+        "category": "general",
+        "first_seen": 1768497442.8743942
+      },
+      "learned_at": 1768497442.8746738,
+      "confidence": 0.5
+    },
+    "pattern_-7385922392306088964": {
+      "data": {
+        "content": "记忆项目26",
+        "category": "general",
+        "first_seen": 1768497442.8749619
+      },
+      "learned_at": 1768497442.875257,
+      "confidence": 0.5
+    },
+    "pattern_6090326229190623913": {
+      "data": {
+        "content": "记忆项目27",
+        "category": "general",
+        "first_seen": 1768497442.875585
+      },
+      "learned_at": 1768497442.8758929,
+      "confidence": 0.5
+    },
+    "pattern_8561819889582630621": {
+      "data": {
+        "content": "记忆项目28",
+        "category": "general",
+        "first_seen": 1768497442.8761861
+      },
+      "learned_at": 1768497442.876481,
+      "confidence": 0.5
+    },
+    "pattern_5787735872118581825": {
+      "data": {
+        "content": "记忆项目29",
+        "category": "general",
+        "first_seen": 1768497442.876804
+      },
+      "learned_at": 1768497442.877154,
+      "confidence": 0.5
+    },
+    "pattern_-3691360878152557756": {
+      "data": {
+        "content": "记忆项目30",
+        "category": "general",
+        "first_seen": 1768497442.877473
+      },
+      "learned_at": 1768497442.877783,
+      "confidence": 0.5
+    },
+    "pattern_556138694763589859": {
+      "data": {
+        "content": "记忆项目31",
+        "category": "general",
+        "first_seen": 1768497442.878092
+      },
+      "learned_at": 1768497442.8784199,
+      "confidence": 0.5
+    },
+    "pattern_-951236860747218611": {
+      "data": {
+        "content": "记忆项目32",
+        "category": "general",
+        "first_seen": 1768497442.878734
+      },
+      "learned_at": 1768497442.8790479,
+      "confidence": 0.5
+    },
+    "pattern_3741912119422941336": {
+      "data": {
+        "content": "记忆项目33",
+        "category": "general",
+        "first_seen": 1768497442.87938
+      },
+      "learned_at": 1768497442.87971,
+      "confidence": 0.5
+    },
+    "pattern_-1999986949736021811": {
+      "data": {
+        "content": "记忆项目34",
+        "category": "general",
+        "first_seen": 1768497442.88003
+      },
+      "learned_at": 1768497442.880385,
+      "confidence": 0.5
+    },
+    "pattern_104163389146287257": {
+      "data": {
+        "content": "记忆项目35",
+        "category": "general",
+        "first_seen": 1768497442.880717
+      },
+      "learned_at": 1768497442.881058,
+      "confidence": 0.5
+    },
+    "pattern_8662828225228237076": {
+      "data": {
+        "content": "记忆项目36",
+        "category": "general",
+        "first_seen": 1768497442.881417
+      },
+      "learned_at": 1768497442.881928,
+      "confidence": 0.5
+    },
+    "pattern_-5800134418637237419": {
+      "data": {
+        "content": "记忆项目37",
+        "category": "general",
+        "first_seen": 1768497442.8822908
+      },
+      "learned_at": 1768497442.882671,
+      "confidence": 0.5
+    },
+    "pattern_7316585689130987396": {
+      "data": {
+        "content": "记忆项目38",
+        "category": "general",
+        "first_seen": 1768497442.883046
+      },
+      "learned_at": 1768497442.883422,
+      "confidence": 0.5
+    },
+    "pattern_-2530622723828547128": {
+      "data": {
+        "content": "记忆项目39",
+        "category": "general",
+        "first_seen": 1768497442.8837771
+      },
+      "learned_at": 1768497442.884136,
+      "confidence": 0.5
+    },
+    "pattern_-5133894807690118342": {
+      "data": {
+        "content": "记忆项目40",
+        "category": "general",
+        "first_seen": 1768497442.8845272
+      },
+      "learned_at": 1768497442.8848808,
+      "confidence": 0.5
+    },
+    "pattern_-3809399108251424225": {
+      "data": {
+        "content": "记忆项目41",
+        "category": "general",
+        "first_seen": 1768497442.885251
+      },
+      "learned_at": 1768497442.8856251,
+      "confidence": 0.5
+    },
+    "pattern_-1687076209157159197": {
+      "data": {
+        "content": "记忆项目42",
+        "category": "general",
+        "first_seen": 1768497442.885982
+      },
+      "learned_at": 1768497442.886382,
+      "confidence": 0.5
+    },
+    "pattern_7820837718424537072": {
+      "data": {
+        "content": "记忆项目43",
+        "category": "general",
+        "first_seen": 1768497442.886754
+      },
+      "learned_at": 1768497442.887294,
+      "confidence": 0.5
+    },
+    "pattern_-7982901461437617118": {
+      "data": {
+        "content": "记忆项目44",
+        "category": "general",
+        "first_seen": 1768497442.887747
+      },
+      "learned_at": 1768497442.88816,
+      "confidence": 0.5
+    },
+    "pattern_-5131739627687084200": {
+      "data": {
+        "content": "记忆项目45",
+        "category": "general",
+        "first_seen": 1768497442.888545
+      },
+      "learned_at": 1768497442.8889248,
+      "confidence": 0.5
+    },
+    "pattern_4272088776082647171": {
+      "data": {
+        "content": "记忆项目46",
+        "category": "general",
+        "first_seen": 1768497442.889305
+      },
+      "learned_at": 1768497442.8896909,
+      "confidence": 0.5
+    },
+    "pattern_8216378972497793731": {
+      "data": {
+        "content": "记忆项目47",
+        "category": "general",
+        "first_seen": 1768497442.8900712
+      },
+      "learned_at": 1768497442.8904371,
+      "confidence": 0.5
+    },
+    "pattern_-5709326504743783307": {
+      "data": {
+        "content": "记忆项目48",
+        "category": "general",
+        "first_seen": 1768497442.8908439
+      },
+      "learned_at": 1768497442.891233,
+      "confidence": 0.5
+    },
+    "pattern_4279664827888634632": {
+      "data": {
+        "content": "记忆项目49",
+        "category": "general",
+        "first_seen": 1768497442.8915951
+      },
+      "learned_at": 1768497442.892202,
+      "confidence": 0.5
+    },
+    "pattern_-6395121369374252515": {
+      "data": {
+        "content": "记忆项目50",
+        "category": "general",
+        "first_seen": 1768497442.8925598
+      },
+      "learned_at": 1768497442.8929222,
+      "confidence": 0.5
+    },
+    "pattern_-6006669702427550591": {
+      "data": {
+        "content": "记忆项目51",
+        "category": "general",
+        "first_seen": 1768497442.893336
+      },
+      "learned_at": 1768497442.893719,
+      "confidence": 0.5
+    },
+    "pattern_8714167057594592892": {
+      "data": {
+        "content": "记忆项目52",
+        "category": "general",
+        "first_seen": 1768497442.894101
+      },
+      "learned_at": 1768497442.894814,
+      "confidence": 0.5
+    },
+    "pattern_7230716839347273707": {
+      "data": {
+        "content": "记忆项目53",
+        "category": "general",
+        "first_seen": 1768497442.8954298
+      },
+      "learned_at": 1768497442.896111,
+      "confidence": 0.5
+    },
+    "pattern_-4194924723284614400": {
+      "data": {
+        "content": "记忆项目54",
+        "category": "general",
+        "first_seen": 1768497442.8965251
+      },
+      "learned_at": 1768497442.896924,
+      "confidence": 0.5
+    },
+    "pattern_8924897688295473555": {
+      "data": {
+        "content": "记忆项目55",
+        "category": "general",
+        "first_seen": 1768497442.8974311
+      },
+      "learned_at": 1768497442.897821,
+      "confidence": 0.5
+    },
+    "pattern_-6765214513292067020": {
+      "data": {
+        "content": "记忆项目56",
+        "category": "general",
+        "first_seen": 1768497442.8982348
+      },
+      "learned_at": 1768497442.898626,
+      "confidence": 0.5
+    },
+    "pattern_-7624475599037542495": {
+      "data": {
+        "content": "记忆项目57",
+        "category": "general",
+        "first_seen": 1768497442.899015
+      },
+      "learned_at": 1768497442.8994071,
+      "confidence": 0.5
+    },
+    "pattern_-3110409870030139647": {
+      "data": {
+        "content": "记忆项目58",
+        "category": "general",
+        "first_seen": 1768497442.8998249
+      },
+      "learned_at": 1768497442.9002528,
+      "confidence": 0.5
+    },
+    "pattern_-3671794572634973736": {
+      "data": {
+        "content": "记忆项目59",
+        "category": "general",
+        "first_seen": 1768497442.9006531
+      },
+      "learned_at": 1768497442.901071,
+      "confidence": 0.5
+    },
+    "pattern_-3164879561551335524": {
+      "data": {
+        "content": "记忆项目60",
+        "category": "general",
+        "first_seen": 1768497442.9015
+      },
+      "learned_at": 1768497442.901906,
+      "confidence": 0.5
+    },
+    "pattern_-1977032459870853603": {
+      "data": {
+        "content": "记忆项目61",
+        "category": "general",
+        "first_seen": 1768497442.9023108
+      },
+      "learned_at": 1768497442.902719,
+      "confidence": 0.5
+    },
+    "pattern_-2131551898439712675": {
+      "data": {
+        "content": "记忆项目62",
+        "category": "general",
+        "first_seen": 1768497442.90314
+      },
+      "learned_at": 1768497442.903571,
+      "confidence": 0.5
+    },
+    "pattern_6461999189691807814": {
+      "data": {
+        "content": "记忆项目63",
+        "category": "general",
+        "first_seen": 1768497442.903999
+      },
+      "learned_at": 1768497442.904429,
+      "confidence": 0.5
+    },
+    "pattern_-5706935793282416634": {
+      "data": {
+        "content": "记忆项目64",
+        "category": "general",
+        "first_seen": 1768497442.904869
+      },
+      "learned_at": 1768497442.9053068,
+      "confidence": 0.5
+    },
+    "pattern_867673275232913480": {
+      "data": {
+        "content": "记忆项目65",
+        "category": "general",
+        "first_seen": 1768497442.905757
+      },
+      "learned_at": 1768497442.906247,
+      "confidence": 0.5
+    },
+    "pattern_-866922000748263531": {
+      "data": {
+        "content": "记忆项目66",
+        "category": "general",
+        "first_seen": 1768497442.9066958
+      },
+      "learned_at": 1768497442.907132,
+      "confidence": 0.5
+    },
+    "pattern_5864301491569281370": {
+      "data": {
+        "content": "记忆项目67",
+        "category": "general",
+        "first_seen": 1768497442.907576
+      },
+      "learned_at": 1768497442.908046,
+      "confidence": 0.5
+    },
+    "pattern_-364218098775704774": {
+      "data": {
+        "content": "记忆项目68",
+        "category": "general",
+        "first_seen": 1768497442.908491
+      },
+      "learned_at": 1768497442.9089339,
+      "confidence": 0.5
+    },
+    "pattern_-36175478567432289": {
+      "data": {
+        "content": "记忆项目69",
+        "category": "general",
+        "first_seen": 1768497442.909717
+      },
+      "learned_at": 1768497442.910356,
+      "confidence": 0.5
+    },
+    "pattern_1197869293671110722": {
+      "data": {
+        "content": "记忆项目70",
+        "category": "general",
+        "first_seen": 1768497442.910804
+      },
+      "learned_at": 1768497442.911254,
+      "confidence": 0.5
+    },
+    "pattern_1554364235741888955": {
+      "data": {
+        "content": "记忆项目71",
+        "category": "general",
+        "first_seen": 1768497442.911723
+      },
+      "learned_at": 1768497442.912182,
+      "confidence": 0.5
+    },
+    "pattern_-2442039156631544844": {
+      "data": {
+        "content": "记忆项目72",
+        "category": "general",
+        "first_seen": 1768497442.912683
+      },
+      "learned_at": 1768497442.913197,
+      "confidence": 0.5
+    },
+    "pattern_2291770765986050685": {
+      "data": {
+        "content": "记忆项目73",
+        "category": "general",
+        "first_seen": 1768497442.9137201
+      },
+      "learned_at": 1768497442.914419,
+      "confidence": 0.5
+    },
+    "pattern_-8227127271391764716": {
+      "data": {
+        "content": "记忆项目74",
+        "category": "general",
+        "first_seen": 1768497442.914939
+      },
+      "learned_at": 1768497442.915408,
+      "confidence": 0.5
+    },
+    "pattern_-8442862879612498133": {
+      "data": {
+        "content": "记忆项目75",
+        "category": "general",
+        "first_seen": 1768497442.915875
+      },
+      "learned_at": 1768497442.916366,
+      "confidence": 0.5
+    },
+    "pattern_-8155724652800331320": {
+      "data": {
+        "content": "记忆项目76",
+        "category": "general",
+        "first_seen": 1768497442.916877
+      },
+      "learned_at": 1768497442.917367,
+      "confidence": 0.5
+    },
+    "pattern_8799671302685346690": {
+      "data": {
+        "content": "记忆项目77",
+        "category": "general",
+        "first_seen": 1768497442.917859
+      },
+      "learned_at": 1768497442.9183831,
+      "confidence": 0.5
+    },
+    "pattern_-4171265158484066449": {
+      "data": {
+        "content": "记忆项目78",
+        "category": "general",
+        "first_seen": 1768497442.9189062
+      },
+      "learned_at": 1768497442.9193962,
+      "confidence": 0.5
+    },
+    "pattern_-8297468634226509968": {
+      "data": {
+        "content": "记忆项目79",
+        "category": "general",
+        "first_seen": 1768497442.9199219
+      },
+      "learned_at": 1768497442.920417,
+      "confidence": 0.5
+    },
+    "pattern_2195200771747498052": {
+      "data": {
+        "content": "记忆项目80",
+        "category": "general",
+        "first_seen": 1768497442.920945
+      },
+      "learned_at": 1768497442.921451,
+      "confidence": 0.5
+    },
+    "pattern_-8915069046873122184": {
+      "data": {
+        "content": "记忆项目81",
+        "category": "general",
+        "first_seen": 1768497442.921984
+      },
+      "learned_at": 1768497442.9228501,
+      "confidence": 0.5
+    },
+    "pattern_8403759367094083249": {
+      "data": {
+        "content": "记忆项目82",
+        "category": "general",
+        "first_seen": 1768497442.923771
+      },
+      "learned_at": 1768497442.92496,
+      "confidence": 0.5
+    },
+    "pattern_-241305913096395309": {
+      "data": {
+        "content": "记忆项目83",
+        "category": "general",
+        "first_seen": 1768497442.9254642
+      },
+      "learned_at": 1768497442.925976,
+      "confidence": 0.5
+    },
+    "pattern_-4841706977671481696": {
+      "data": {
+        "content": "记忆项目84",
+        "category": "general",
+        "first_seen": 1768497442.926492
+      },
+      "learned_at": 1768497442.927022,
+      "confidence": 0.5
+    },
+    "pattern_937861353567015110": {
+      "data": {
+        "content": "记忆项目85",
+        "category": "general",
+        "first_seen": 1768497442.927542
+      },
+      "learned_at": 1768497442.928061,
+      "confidence": 0.5
+    },
+    "pattern_-2829236284236402462": {
+      "data": {
+        "content": "记忆项目86",
+        "category": "general",
+        "first_seen": 1768497442.928586
+      },
+      "learned_at": 1768497442.929109,
+      "confidence": 0.5
+    },
+    "pattern_7178927445846623528": {
+      "data": {
+        "content": "记忆项目87",
+        "category": "general",
+        "first_seen": 1768497442.929634
+      },
+      "learned_at": 1768497442.931402,
+      "confidence": 0.5
+    },
+    "pattern_-5645399191337344029": {
+      "data": {
+        "content": "记忆项目88",
+        "category": "general",
+        "first_seen": 1768497442.9322371
+      },
+      "learned_at": 1768497442.93281,
+      "confidence": 0.5
+    },
+    "pattern_-8473557371609823207": {
+      "data": {
+        "content": "记忆项目89",
+        "category": "general",
+        "first_seen": 1768497442.93345
+      },
+      "learned_at": 1768497442.934022,
+      "confidence": 0.5
+    },
+    "pattern_3028948709163804481": {
+      "data": {
+        "content": "记忆项目90",
+        "category": "general",
+        "first_seen": 1768497442.934571
+      },
+      "learned_at": 1768497442.9354072,
+      "confidence": 0.5
+    },
+    "pattern_8429176686504461114": {
+      "data": {
+        "content": "记忆项目91",
+        "category": "general",
+        "first_seen": 1768497442.936029
+      },
+      "learned_at": 1768497442.936617,
+      "confidence": 0.5
+    },
+    "pattern_7657191978325373989": {
+      "data": {
+        "content": "记忆项目92",
+        "category": "general",
+        "first_seen": 1768497442.937175
+      },
+      "learned_at": 1768497442.93773,
+      "confidence": 0.5
+    },
+    "pattern_-212942453744032141": {
+      "data": {
+        "content": "记忆项目93",
+        "category": "general",
+        "first_seen": 1768497442.938356
+      },
+      "learned_at": 1768497442.938924,
+      "confidence": 0.5
+    },
+    "pattern_1886223116101794010": {
+      "data": {
+        "content": "记忆项目94",
+        "category": "general",
+        "first_seen": 1768497442.9395661
+      },
+      "learned_at": 1768497442.940162,
+      "confidence": 0.5
+    },
+    "pattern_-1644763908349662367": {
+      "data": {
+        "content": "记忆项目95",
+        "category": "general",
+        "first_seen": 1768497442.940833
+      },
+      "learned_at": 1768497442.9416032,
+      "confidence": 0.5
+    },
+    "pattern_-2881772088803691784": {
+      "data": {
+        "content": "记忆项目96",
+        "category": "general",
+        "first_seen": 1768497442.942338
+      },
+      "learned_at": 1768497442.943016,
+      "confidence": 0.5
+    },
+    "pattern_-3273853289488101280": {
+      "data": {
+        "content": "记忆项目97",
+        "category": "general",
+        "first_seen": 1768497442.9437099
+      },
+      "learned_at": 1768497442.9443069,
+      "confidence": 0.5
+    },
+    "pattern_-8775803034419610147": {
+      "data": {
+        "content": "记忆项目98",
+        "category": "general",
+        "first_seen": 1768497442.944899
+      },
+      "learned_at": 1768497442.9455051,
+      "confidence": 0.5
+    },
+    "pattern_6792168851081704956": {
+      "data": {
+        "content": "记忆项目99",
+        "category": "general",
+        "first_seen": 1768497442.946086
+      },
+      "learned_at": 1768497442.9467509,
+      "confidence": 0.5
+    },
+    "pattern_-1915249663751000638": {
+      "data": {
+        "content": "测试内容",
+        "category": "general",
+        "first_seen": 1768497451.9481
+      },
+      "learned_at": 1768497451.9488,
+      "confidence": 0.5
+    },
+    "pattern_8167881961436812858": {
+      "data": {
+        "content": "你好，我想了解Python编程",
+        "category": "query",
+        "first_seen": 1768498241.1351628
+      },
+      "learned_at": 1768498241.13518,
+      "confidence": 0.5
+    },
+    "pattern_4541408064354020595": {
+      "data": {
+        "content": "我对机器学习很感兴趣",
+        "category": "preference",
+        "first_seen": 1768498241.135911
+      },
+      "learned_at": 1768498241.13592,
+      "confidence": 0.5
+    },
+    "pattern_-1686699886874661578": {
+      "data": {
+        "content": "请帮我分析这份代码",
+        "category": "task",
+        "first_seen": 1768498241.136541
+      },
+      "learned_at": 1768498241.137154,
+      "confidence": 0.5
+    },
+    "pattern_-4019029553528584094": {
+      "data": {
+        "content": "我通常在晚上学习",
+        "category": "habit",
+        "first_seen": 1768498241.13776
+      },
+      "learned_at": 1768498241.1377668,
+      "confidence": 0.5
+    },
+    "pattern_-7724063535143246666": {
+      "data": {
+        "content": "我不喜欢太详细的解释",
+        "category": "feedback",
+        "first_seen": 1768498241.138368
+      },
+      "learned_at": 1768498241.1383722,
+      "confidence": 0.5
+    },
+    "pattern_5627249143525745022": {
+      "data": {
+        "content": "这个解释很清楚",
+        "category": "response",
+        "first_seen": 1768498241.138987
+      },
+      "learned_at": 1768498241.1389902,
+      "confidence": 0.5
+    },
+    "pattern_2936829086528060045": {
+      "data": {
+        "content": "我需要机器学习的基础知识",
+        "category": "query",
+        "first_seen": 1768498241.139662
+      },
+      "learned_at": 1768498241.1396742,
+      "confidence": 0.5
+    },
+    "pattern_1288019868439096799": {
+      "data": {
+        "content": "我喜欢吃披萨",
+        "category": "general",
+        "first_seen": 1768547906.585485
+      },
+      "learned_at": 1768547906.585556,
+      "confidence": 0.5
+    },
+    "pattern_-7416151290381182256": {
+      "data": {
+        "content": "我最近在学习Python",
+        "category": "general",
+        "first_seen": 1768547911.019955
+      },
+      "learned_at": 1768547911.0200472,
+      "confidence": 0.5
+    },
+    "pattern_-5317836894804845402": {
+      "data": {
+        "content": "我喜欢喝咖啡",
+        "category": "general",
+        "first_seen": 1768547934.6381671
+      },
+      "learned_at": 1768547934.638324,
+      "confidence": 0.5
+    },
+    "pattern_5758565118221238176": {
+      "data": {
+        "content": "我喜欢机器学习",
+        "category": "general",
+        "first_seen": 1768548070.227268
+      },
+      "learned_at": 1768548070.227446,
+      "confidence": 0.5
+    },
+    "pattern_-4459459045706491670": {
+      "data": {
+        "content": "人工智能很有趣",
+        "category": "general",
+        "first_seen": 1768548075.638099
+      },
+      "learned_at": 1768548075.638231,
+      "confidence": 0.5
+    },
+    "pattern_-9061003488045286148": {
+      "data": {
+        "content": "我喜欢学习AI",
+        "category": "general",
+        "first_seen": 1768548311.471144
+      },
+      "learned_at": 1768548311.471255,
+      "confidence": 0.5
+    },
+    "pattern_-297302939122637219": {
+      "data": {
+        "content": "人工智能很有趣",
+        "category": "general",
+        "first_seen": 1768548317.118581
+      },
+      "learned_at": 1768548317.1186738,
+      "confidence": 0.5
+    },
+    "pattern_-5153069058272003877": {
+      "data": {
+        "content": "机器学习很有趣",
+        "category": "general",
+        "first_seen": 1768548521.800755
+      },
+      "learned_at": 1768548521.8008718,
+      "confidence": 0.5
+    },
+    "pattern_684348077257062625": {
+      "data": {
+        "content": "我喜欢编程",
+        "category": "general",
+        "first_seen": 1768548526.6561558
+      },
+      "learned_at": 1768548526.6562428,
+      "confidence": 0.5
+    },
+    "pattern_6089138273067409077": {
+      "data": {
+        "content": "机器学习很有趣",
+        "category": "general",
+        "first_seen": 1768549304.344764
+      },
+      "learned_at": 1768549304.344807,
+      "confidence": 0.5
+    },
+    "pattern_-633932780678116295": {
+      "data": {
+        "content": "人工智能很有用",
+        "category": "general",
+        "first_seen": 1768549305.804801
+      },
+      "learned_at": 1768549305.8048809,
+      "confidence": 0.5
+    },
+    "pattern_-5093074347813388206": {
+      "data": {
+        "content": "深度学习",
+        "category": "general",
+        "first_seen": 1768549375.792463
+      },
+      "learned_at": 1768549375.796143,
+      "confidence": 0.5
+    },
+    "pattern_4803737048675481426": {
+      "data": {
+        "content": "神经网络",
+        "category": "general",
+        "first_seen": 1768549378.3423219
+      },
+      "learned_at": 1768549378.342396,
+      "confidence": 0.5
+    }
+  },
+  "last_updated": 1768549378.345289
+}

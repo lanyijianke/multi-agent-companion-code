@@ -1,0 +1,25 @@
+# 第11章 投资研究案例 - 依赖列表
+# 安装命令: pip install -r requirements.txt
+
+# AutoGen 框架 0.4+ (新版 API)
+autogen-agentchat>=0.4.0
+autogen-ext>=0.4.0
+
+# HTTP 客户端 (支持代理)
+httpx[socks]
+
+# 数据获取
+yfinance>=0.2.0
+
+# 数据处理
+pandas>=2.0.0
+numpy>=1.24.0
+
+# 技术分析指标计算
+ta>=0.10.0
+
+# OpenAI API 客户端 (AutoGen 依赖)
+openai>=1.0.0
+
+# 环境变量管理
+python-dotenv>=1.0.0

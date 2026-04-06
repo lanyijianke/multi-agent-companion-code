@@ -1,0 +1,23 @@
+{
+  "volc_engine": {
+    "api_key": "cf4546fe-9200-4bef-8f1f-776d744ea784",
+    "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+    "model": "doubao-seed-2-0-mini-260215"
+  },
+  "openai": {
+    "api_key": "",
+    "base_url": "https://api.openai.com/v1",
+    "model": "gpt-4"
+  },
+  "vectorengine": {
+    "api_key": "sk-k79X1TDWPY1BBS3C9geFxTdelbvL3mh4082YGv8EPV53AhWb",
+    "base_url": "https://api.vectorengine.ai/v1",
+    "model": "gpt-5.4"
+  },
+  "siliconflow": {
+    "api_key": "sk-hmyfzdchalqgxlmcdfvohriulkbfwhiipjhvtxaiqfjkhcng",
+    "base_url": "https://api.siliconflow.cn/v1",
+    "embedding_model": "Pro/BAAI/bge-m3",
+    "rerank_model": "BAAI/bge-reranker-v2-m3"
+  }
+}

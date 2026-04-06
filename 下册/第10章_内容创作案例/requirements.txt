@@ -1,0 +1,17 @@
+# 第10章 内容创作智能体系统 - 依赖清单
+# 使用 venv_crewai 虚拟环境，已预装大部分依赖
+
+# 核心框架
+crewai>=0.28.0
+langchain>=0.1.0
+langchain-openai>=0.0.5
+
+# 工具依赖
+requests>=2.31.0
+
+# API 服务（可选）
+fastapi>=0.104.0
+uvicorn>=0.24.0
+
+# 开发工具（可选）
+python-dotenv>=1.0.0

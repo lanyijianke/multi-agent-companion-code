@@ -1,0 +1,43 @@
+# 上册配套代码依赖（第3-10章）
+# 注意：CrewAI有包版本冲突，建议使用独立虚拟环境
+
+# ===== 核心依赖 =====
+openai>=1.10.0               # OpenAI API客户端
+python-dotenv>=1.0.0         # 环境变量加载
+typing-extensions>=4.5.0     # 类型扩展
+pydantic>=2.0.0              # 数据验证
+
+# ===== 第3章 上下文工程 =====
+# 无额外依赖，使用openai和python-dotenv
+
+# ===== 第4章 工具生态与集成 =====
+# 无额外依赖，使用标准库
+
+# ===== 第5章 A2A与MCP协议 =====
+mcp>=0.1.0                   # Model Context Protocol SDK
+aiohttp>=3.8.0               # 异步HTTP客户端
+
+# ===== 第6章 交流与用户体验 =====
+# 可选依赖（LLM增强功能）
+pillow>=9.0.0              # 图像处理
+torch>=2.0.0               # PyTorch
+transformers>=4.30.0       # Hugging Face Transformers
+
+# ===== 第7章 可解释性与透明度 =====
+# 无额外依赖，使用标准库
+
+# ===== 第8章 AutoGen框架 =====
+autogen-agentchat>=0.7.0
+autogen-ext>=0.7.0
+autogen-core>=0.7.0
+
+# ===== 第9章 LangGraph框架 =====
+langgraph>=1.0.0
+langchain>=1.0.0
+langchain-openai>=1.0.0
+langchain-community>=0.0.1   # Tavily搜索需要
+tavily-python>=0.3.0         # 搜索工具
+
+# ===== 第10章 CrewAI框架（建议使用Python 3.12单独环境）=====
+crewai>=1.0.0
+langchain-openai>=0.0.5
