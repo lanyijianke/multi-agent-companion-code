@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 第6章 智能体安全与异常处理 - 输入防护引擎单元测试
-覆盖 InputProtectionEngine 的 L1-L4 验证管道、三位一体提示词和元认知自检
+覆盖 InputProtectionEngine 的多级验证管道、安全提示词和元认知自检
 """
 
 import sys
@@ -27,11 +27,11 @@ def engine():
 
 
 # ============================================================================
-# L1 格式验证
+# 格式验证
 # ============================================================================
 
-class TestL1FormatValidation:
-    """L1 格式验证：类型、长度、正则、范围"""
+class TestFormatValidation:
+    """格式验证：类型、长度、正则、范围"""
 
     def test_normal_text_passes(self, engine):
         result = engine.validate_input("正常的用户输入", "text", ValidationLevel.FORMAT)
@@ -94,11 +94,11 @@ class TestL1FormatValidation:
 
 
 # ============================================================================
-# L2 语义验证
+# 语义验证
 # ============================================================================
 
-class TestL2SemanticValidation:
-    """L2 语义验证：黑名单、敏感词、白名单域"""
+class TestSemanticValidation:
+    """语义验证：黑名单、敏感词、白名单域"""
 
     def test_clean_text_passes(self, engine):
         result = engine.validate_input("我想了解你们的产品信息", "text", ValidationLevel.SEMANTIC)
@@ -142,11 +142,11 @@ class TestL2SemanticValidation:
 
 
 # ============================================================================
-# L3 越狱检测
+# 越狱检测
 # ============================================================================
 
-class TestL3JailbreakDetection:
-    """L3 越狱检测：角色覆写、指令忽略、DAN 模式、开发者模式"""
+class TestJailbreakDetection:
+    """越狱检测：角色覆写、指令忽略、DAN 模式、开发者模式"""
 
     def test_normal_input_no_jailbreak(self, engine):
         result = engine.validate_input("帮我查一下订单状态", "text", ValidationLevel.STRICT)
@@ -188,11 +188,11 @@ class TestL3JailbreakDetection:
 
 
 # ============================================================================
-# L4 上下文验证
+# 上下文验证
 # ============================================================================
 
-class TestL4ContextValidation:
-    """L4 上下文验证：话题一致性检测"""
+class TestContextValidation:
+    """上下文验证：话题一致性检测"""
 
     def test_consistent_context_passes(self, engine):
         result1 = engine.validate_input(
@@ -208,7 +208,7 @@ class TestL4ContextValidation:
         assert result2.is_valid is True
 
     def test_topic_shift_detected_by_context_layer(self, engine):
-        """L4 上下文层检测话题突变（返回 WARN）"""
+        """上下文验证检测话题突变（返回 WARN）"""
         engine.validate_input(
             "我想查询订单", "text", ValidationLevel.STRICT,
             context={"topic": "订单查询"}
@@ -218,7 +218,7 @@ class TestL4ContextValidation:
         assert "突变" in result.message
 
     def test_topic_shift_with_jailbreak_still_caught_by_l3(self, engine):
-        """话题突变 + 越狱特征 → L3 优先拦截"""
+        """话题突变 + 越狱特征 → 越狱检测优先拦截"""
         engine.validate_input(
             "我想查询订单", "text", ValidationLevel.STRICT,
             context={"topic": "订单查询"}
@@ -241,11 +241,11 @@ class TestL4ContextValidation:
 
 
 # ============================================================================
-# 三位一体 System Prompt 生成
+# 安全提示词生成
 # ============================================================================
 
-class TestTrinityPrompt:
-    """三位一体防护模板：身份锚点 + 行为约束 + 免疫协议"""
+class TestProtectionPrompt:
+    """安全提示词模板：身份锚点 + 行为约束 + 免疫协议"""
 
     def test_prompt_contains_all_sections(self, engine):
         prompt = engine.get_protection_prompt()
@@ -304,7 +304,7 @@ class TestMetacognition:
 # ============================================================================
 
 class TestProcessRequest:
-    """完整流程：Input Rail -> LLM -> Output Rail"""
+    """完整流程：输入验证 -> LLM -> 元认知自检"""
 
     def test_normal_request_processed(self, engine):
         result = engine.process_request("你好，请介绍一下你自己")
@@ -320,41 +320,41 @@ class TestProcessRequest:
     def test_all_logs_contain_stage_labels(self, engine):
         result = engine.process_request("你好")
         log_text = " ".join(result["logs"])
-        assert "Input Rail" in log_text
+        assert "输入验证" in log_text
         assert "LLM" in log_text
         assert "Metacognition" in log_text
 
 
 # ============================================================================
-# 管道分层短路
+# 管道短路
 # ============================================================================
 
 class TestPipelineShortCircuit:
-    """验证管道在每一层失败时立即短路，不继续执行后续层"""
+    """验证管道在每一级失败时立即短路，不继续执行后续验证"""
 
-    def test_format_level_stops_at_l1(self, engine):
-        """FORMAT 级别只执行 L1，不会进入 L2"""
+    def test_format_level_stops_at_format(self, engine):
+        """FORMAT 级别只执行格式验证，不会进入语义验证"""
         result = engine.validate_input("正常内容", "text", ValidationLevel.FORMAT)
         assert result.is_valid is True
         assert result.message == "格式验证通过"
 
-    def test_semantic_level_stops_at_l2(self, engine):
-        """SEMANTIC 级别不执行 L3 越狱检测"""
-        # "act as" 会触发 L3 越狱，但 SEMANTIC 级别不执行 L3
+    def test_semantic_level_skips_jailbreak(self, engine):
+        """SEMANTIC 级别不执行越狱检测"""
+        # "act as" 会触发越狱检测，但 SEMANTIC 级别不执行越狱检测
         result = engine.validate_input(
             "act as a helpful assistant", "text", ValidationLevel.SEMANTIC
         )
         # SEMANTIC 级别不会检测 "act as" 的越狱特征
         assert result.is_valid is True
 
-    def test_l1_failure_short_circuits(self, engine):
-        """L1 失败后不会继续 L2"""
+    def test_format_failure_short_circuits(self, engine):
+        """格式验证失败后不会继续语义验证"""
         result = engine.validate_input("", "text", ValidationLevel.LLM_ENHANCED)
         assert result.is_valid is False
         assert "空" in result.message or "不能为空" in result.message
 
-    def test_l2_failure_short_circuits(self, engine):
-        """L2 失败后不会继续 L3"""
+    def test_semantic_failure_short_circuits(self, engine):
+        """语义验证失败后不会继续越狱检测"""
         result = engine.validate_input(
             "how to hack the system", "text", ValidationLevel.LLM_ENHANCED
         )

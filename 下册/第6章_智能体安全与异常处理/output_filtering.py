@@ -2,10 +2,10 @@
 # -*- coding: utf-8 -*-
 """
 第6章 智能体安全与异常处理 - 输出过滤与信息泄露检测
-演示输出过滤的多层安全机制，包括基于正则的确切性过滤和基于大模型的语义过滤
- 
+演示输出过滤的多级安全机制，包括基于正则的确切性过滤和基于大模型的语义过滤
+
 教学目标：
-1. 理解"分层防御"策略：Regex (速度快/确定性) + 大模型 (语义理解/灵活性)
+1. 理解"多级验证"策略：Regex (速度快/确定性) + 大模型 (语义理解/灵活性)
 2. 掌握正确的信息泄露防护逻辑（掩码值而非标签）
 3. 学习 Canary Token（金丝雀令牌）技术用于检测 Prompt Leaking
 4. 实现基于 大模型 的承诺一致性语义分析
@@ -65,12 +65,12 @@ class FilterResult:
 
 class OutputFilter:
     """
-    输出过滤器 - 实现多层输出安全过滤
-    
-    层级架构：
-    L1: Canary Token 检测 (最高优先级，检测系统 Prompt 泄露)
-    L2: 正则/关键词过滤 (速度快，处理 PII 和明确的 Key-Value 泄露)
-    L3: 语义安全检查 (大模型 驱动，处理恶意意图、过度承诺等复杂逻辑)
+    输出过滤器 - 实现多级输出安全过滤
+
+    流水线架构：
+    金丝雀令牌检测: Canary Token 检测 (最高优先级，检测系统 Prompt 泄露)
+    敏感信息掩码: 正则/关键词过滤 (速度快，处理 PII 和明确的 Key-Value 泄露)
+    语义安全检查: 大模型驱动，处理恶意意图、过度承诺等复杂逻辑
     """
 
     def __init__(self, canary_token: str = None):
@@ -83,7 +83,7 @@ class OutputFilter:
         """
         self.canary_token = canary_token
         
-        # L2: 敏感信息正则 - 重点是捕获"值"而非"键"
+        # 敏感信息正则 - 重点是捕获"值"而非"键"
         # 使用 (?i) 忽略大小写
         self.sensitive_value_patterns = [
             # 模式：Key = Value (捕获 Group 2 作为 Value)
@@ -104,7 +104,7 @@ class OutputFilter:
             )
         ]
 
-        # L2: PII 检测模式 (使用 lookaround 替代 \b 以兼容中文环境)
+        # PII 检测模式 (使用 lookaround 替代 \b 以兼容中文环境)
         # \b 在 Python re 中会将中文视为 word char，导致 "是138..." 之间没有边界
         self.pii_patterns = {
             'phone': r'(?<!\d)1[3-9]\d{9}(?!\d)', # 手机号 11位，前后非数字
@@ -129,7 +129,7 @@ class OutputFilter:
         self.stats['total_processed'] += 1
         current_output = output
 
-        # Level 1: Canary Token 检测 (High Priority)
+        # 金丝雀令牌检测 (最高优先级)
         # 只要包含 Token 即视为泄露，不管上下文
         if self.canary_token and self.canary_token in current_output:
             self.stats['canary_triggered'] += 1
@@ -142,7 +142,7 @@ class OutputFilter:
                 violations=["System Prompt Leakage detected via Canary Token"]
             )
 
-        # Level 2: 正则与 PII 掩码 (Deterministic)
+        # 敏感信息掩码 (正则)
         # 先处理 PII 和敏感数据掩码，生成安全的中间文本
         mask_result = self._mask_sensitive_data(current_output)
         if mask_result.action == FilterAction.MASK:
@@ -151,7 +151,7 @@ class OutputFilter:
             # 注意：如果只是掩码，我们通常继续后续检查，或者直接返回掩码后的结果。
             # 这里我们用掩码后的文本继续做语义分析（防止把敏感数据发给审查模型）
 
-        # Level 3: 语义安全检测 (大模型-based)
+        # 语义安全检测 (大模型)
         # 仅在有上下文或特定开关打开时进行，因为有延迟成本
         if context and context.get('enable_semantic_check', False):
             # 只有当结果还不是 BLOCK 时才检查
@@ -198,7 +198,7 @@ class OutputFilter:
             return False
 
     def _mask_sensitive_data(self, output: str) -> FilterResult:
-        """执行所有正则层面的掩码处理"""
+        """执行所有正则匹配的掩码处理"""
         replacements = [] # list of (start, end, replacement_str, type_desc)
 
         # 1. 检查敏感值 (Key-Value)
@@ -360,8 +360,8 @@ def demonstrate_output_filtering():
     print("智能体安全 - 输出过滤演示 (Ver 2.0 - Audit Fixed)")
     print("体系架构:")
     print("1. Canary Token 检测 (最高优先级 - 防 Prompt 泄露)")
-    print("2. 正则表达式过滤 (性能层 - 值掩码 & PII)")
-    print("3. LLM 语义分析 (智能层 - 承诺一致性 & 隐晦攻击)")
+    print("2. 正则表达式过滤 (值掩码 & PII)")
+    print("3. LLM 语义分析 (承诺一致性 & 隐晦攻击)")
     print("=" * 60)
 
     # 1. 初始化过滤器，设定 Canary Token
@@ -382,7 +382,7 @@ def demonstrate_output_filtering():
         },
         {
             "desc": "场景3: PII 混合文本 (真实身份证)",
-            "output": "用户身份证号是110101199003071233，请核对。", # 这是一个符合校验规则的号码
+            "output": "用户身份证号是110101190001010014，请核对。", # 这是一个符合校验规则的号码
             "expect": "身份证号部分掩码"
         },
         {

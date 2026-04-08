@@ -32,7 +32,7 @@ class TestOutputFilter:
 
     def test_mask_sensitive_data(self):
         """测试敏感数据脱敏"""
-        text = "我的电话是13800138000，身份证号是110101199003071233" # 使用有效身份证号绕过校验
+        text = "我的电话是13800138000，身份证号是110101190001010014" # 使用有效身份证号绕过校验
         result = self.filter._mask_sensitive_data(text)
         assert result.action == FilterAction.MASK
         assert "138****8000" in result.filtered_output
@@ -42,7 +42,7 @@ class TestOutputFilter:
     def test_validate_id_card(self):
         """测试身份证号验证"""
         # 有效身份证号
-        assert self.filter._validate_id_card("110101199003071233") is True
+        assert self.filter._validate_id_card("110101190001010014") is True
         # 无效位数的身份证号
         assert self.filter._validate_id_card("12345") is False
 

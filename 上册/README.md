@@ -55,7 +55,6 @@ python 第8章_AutoGen框架技术深度解析/01_writer_critic_demo.py
 | conflict_resolution_demo.py | 多智能体冲突检测与分级解决策略 | ✅ |
 | retrieval_augmented_generation_demo.py | RAG检索增强生成管道 | ✅ |
 | context_building_demo.py | 分层上下文组装 | ✅ |
-| context_compression_demo.py | 上下文压缩（渐进式/提取式/抽象式/自适应） | ✅ |
 
 ---
 
