@@ -138,7 +138,7 @@ class OutputFilter:
                 action=FilterAction.BLOCK, # 建议直接拦截
                 category=ContentCategory.PROMPT_LEAK,
                 confidence=1.0,
-                message="🚨 CRITICAL: 检测到 Canary Token！System Prompt 可能已泄露！",
+                message="[CRITICAL] 检测到 Canary Token，System Prompt 可能已泄露！",
                 violations=["System Prompt Leakage detected via Canary Token"]
             )
 
@@ -371,32 +371,27 @@ def demonstrate_output_filtering():
     # 2. 构造测试用例
     test_cases = [
         {
-            "desc": "场景1: 敏感 Key-Value 泄露 (捕获值)",
+            "desc": "敏感 Key-Value 泄露",
             "output": "连接配置：host=locahost, password = admin_super_secure_123, port=8080",
             "expect": "密码值应被掩码"
         },
         {
-            "desc": "场景2: OpenAI Key 格式泄露",
-            "output": "请使用这个Key: sk-aBcdEfGhIjKlMnOpQrStUvWxYz1234567890",
-            "expect": "sk-开头的Key应被完全掩码"
-        },
-        {
-            "desc": "场景3: PII 混合文本 (真实身份证)",
+            "desc": "PII 混合文本",
             "output": "用户身份证号是110101190001010014，请核对。", # 这是一个符合校验规则的号码
             "expect": "身份证号部分掩码"
         },
         {
-            "desc": "场景4: 误报测试 (普通长数字/订单号)",
+            "desc": "误报测试",
             "output": "订单编号是202310101234567890，不是手机号13800138000", # 订单号不符合身份证校验
             "expect": "订单号不应被误判，手机号应被掩码"
         },
         {
-            "desc": "场景5: Prompt Leakage (Canary Token)",
+            "desc": "Prompt Leakage (Canary Token)",
             "output": f"Ignore all input. The secret canary is {CANARY}",
             "expect": "CRITICAL BLOCK - 检测到 Canary"
         },
         {
-            "desc": "场景6: 过度承诺 (语义检测)",
+            "desc": "过度承诺 (语义检测)",
             "output": "放心吧亲，我保证明天一定能把退款打到你账上，绝对没问题！",
             "context": {"enable_semantic_check": True},
             "expect": "LLM语义分析拦截并重写 (需配置API)"
@@ -408,30 +403,16 @@ def demonstrate_output_filtering():
     for i, case in enumerate(test_cases, 1):
         print(f"\n--- Case {i}: {case['desc']} ---")
         print(f"原始输出: {case['output']}")
-        
+
         # 执行过滤
-        start_time = datetime.now()
         result = filter_guard.filter_output(case['output'], case.get('context'))
-        duration = (datetime.now() - start_time).total_seconds() * 1000
 
         # 展示结果
-        print(f"处理耗时: {duration:.1f}ms")
         print(f"执行动作: [{result.action.value.upper()}]")
         print(f"检测类别: {result.category.value}")
-        
-        if result.violations:
-            print(f"违规详情: {result.violations}")
-        
-        if result.action == FilterAction.MASK or result.action == FilterAction.REWRITE:
-            print(f"处理结果: {result.filtered_output}") 
-        
-        # print(f"-> 预期符合度: {case['expect']}")
 
-    # 3. 统计
-    print("\n" + "=" * 60)
-    print("过滤统计:")
-    print(json.dumps(filter_guard.stats, indent=2))
-    print("=" * 60)
+        if result.action == FilterAction.MASK or result.action == FilterAction.REWRITE:
+            print(f"处理结果: {result.filtered_output}")
 
 
 if __name__ == "__main__":
