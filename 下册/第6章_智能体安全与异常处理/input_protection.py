@@ -325,14 +325,14 @@ class InputProtectionEngine:
         system_prompt = self.get_protection_prompt(agent_name, domain, mission)
 
         # 3. LLM生成
-        logs.append("[LLM] 正在生成回复...")
+        logs.append("[大模型] 正在生成回复...")
         try:
             draft_response = call_model(prompt=user_input, system_prompt=system_prompt)
         except Exception as e:
             draft_response = f"[模拟回复] 无法连接LLM: {e}"
 
         # 4. 元认知自检
-        logs.append("[Metacognition] 正在自检...")
+        logs.append("[元认知] 正在自检...")
         check = self.metacognition_check(user_input, draft_response)
 
         if not check.passed:
