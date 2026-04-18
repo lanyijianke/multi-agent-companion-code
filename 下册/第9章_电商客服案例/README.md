@@ -28,7 +28,7 @@
 │   ├── critic.py           # 质量审计节点
 │   └── chatbot.py          # 通用执行智能体 (ReAct)
 ├── utils/                  # 工具模块
-│   ├── model_factory.py    # LLM 工厂 + 重试机制
+│   ├── model_factory.py    # 大模型工厂 + 重试机制
 │   ├── personality.py      # 人设管理器
 │   ├── agent_factory.py    # 智能体工厂
 │   ├── user_system.py      # 用户画像系统
@@ -155,7 +155,7 @@ uvicorn api:app --host 0.0.0.0 --port 8000
 
 **功能说明**：
 - 基于 `tiktoken` 估算 Token 消耗
-- 实时显示每次 LLM 调用的成本
+- 实时显示每次大模型调用的成本
 - 提供成本优化建议
 
 **示例输出**：
@@ -169,7 +169,7 @@ uvicorn api:app --host 0.0.0.0 --port 8000
   - bge-m3: ¥0.0024
 
 调用次数:
-  - LLM 调用: 15次
+  - 大模型调用: 15次
   - Embedding 调用: 6次
   - 平均每次: ¥0.0038
 
@@ -196,7 +196,7 @@ uvicorn api:app --host 0.0.0.0 --port 8000
 ### 🛡️ 错误处理与降级策略
 
 **功能说明**：
-- LLM 调用自动重试（带指数退避）
+- 大模型调用自动重试（带指数退避）
 - 向量库初始化失败时降级到关键词匹配
 - 多级降级确保系统基本可用
 
@@ -205,7 +205,7 @@ uvicorn api:app --host 0.0.0.0 --port 8000
 @with_retry(max_attempts=3, delay_seconds=1, backoff_factor=2)
 def call_llm_safely(llm, input_data):
     """
-    带重试的安全 LLM 调用
+    带重试的安全大模型调用
     - 首次失败：等待 1秒重试
     - 二次失败：等待 2秒重试
     - 三次失败：抛出异常
@@ -415,4 +415,3 @@ with open("metrics.json", "w") as f:
 - 知识库和数据库均为本地 SQLite/FAISS 模拟，无需安装外部服务。
 - 成本估算仅供参考，实际费用以厂商账单为准。
 - 降级策略是为了教学演示，生产环境需要更完善的容错机制。
-

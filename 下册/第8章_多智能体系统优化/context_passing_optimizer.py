@@ -40,7 +40,7 @@ class AgentNode:
         self.role = role
 
     async def run(self, input_context: str, system_prompt: str = "") -> str:
-        """调用真实 LLM 执行任务"""
+        """调用真实大模型执行任务"""
         if not HAS_MODEL_TOOLS:
             raise RuntimeError("未检测到 model_tools，无法调用大模型。")
 
@@ -94,9 +94,9 @@ class ContextPassingOptimizer:
         })
 
     async def _extract_structured(self, text: str) -> str:
-        """使用 LLM 从文本中提取结构化关键信息
+        """使用大模型从文本中提取结构化关键信息
 
-        将上游智能体的完整输出送入提取提示词，让 LLM 提取核心字段。
+        将上游智能体的完整输出送入提取提示词，让大模型提取核心字段。
         提取步骤虽然会多花一些 token，但这是单次开销；
         提取出的紧凑 JSON 会被所有下游智能体共享，省下的 token
         随链路深度成倍放大。

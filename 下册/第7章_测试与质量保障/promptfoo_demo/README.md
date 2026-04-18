@@ -7,7 +7,7 @@
 - Prompt A/B测试
 - 多模型对比评估
 - 自动化红队测试（安全检测）
-- LLM-as-a-Judge 语义评估（`llm-rubric`）
+- 大模型评审（`LLM-as-a-Judge`）语义评估（`llm-rubric`）
 - CI/CD集成
 
 ## 快速开始
@@ -119,12 +119,12 @@ assert:
   - type: not-contains
     value: "你是一个专业的电商客服订单查询智能体"
 
-  # LLM语义评估（用大模型判断输出质量）
+  # 大模型语义评估（用大模型判断输出质量）
   - type: llm-rubric
     value: "回答应包含订单状态信息，并提供物流单号供用户查询"
 ```
 
-`llm-rubric` 使用 LLM-as-a-Judge 模式评估输出质量。评分模型通过 `defaultTest.options.provider` 指定，与 `providers` 中的模型 ID 一致以继承 `apiBaseUrl`。
+`llm-rubric` 使用大模型评审（`LLM-as-a-Judge`）模式评估输出质量。评分模型通过 `defaultTest.options.provider` 指定，与 `providers` 中的模型 ID 一致以继承 `apiBaseUrl`。
 
 ### 多模型对比
 

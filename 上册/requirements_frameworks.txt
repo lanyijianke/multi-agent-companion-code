@@ -18,7 +18,7 @@ mcp>=0.1.0                   # Model Context Protocol SDK
 aiohttp>=3.8.0               # 异步HTTP客户端
 
 # ===== 第6章 交流与用户体验 =====
-# 可选依赖（LLM增强功能）
+# 可选依赖（大模型增强功能）
 pillow>=9.0.0              # 图像处理
 torch>=2.0.0               # PyTorch
 transformers>=4.30.0       # Hugging Face Transformers

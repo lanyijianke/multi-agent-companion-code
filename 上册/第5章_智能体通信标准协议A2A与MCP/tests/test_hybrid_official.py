@@ -4,7 +4,7 @@
 第5章 A2A+MCP 混合架构演示 - 单元测试
 
 覆盖：query_inventory / query_inventory_sql FastMCP 工具函数、
-InventoryAgentExecutor 执行逻辑（mock LLM + 真实 MCP 工具调用）、
+InventoryAgentExecutor 执行逻辑（mock 大模型 + 真实 MCP 工具调用）、
 build_server() 服务构建、Agent Card 验证。
 """
 
@@ -172,7 +172,7 @@ class TestFastMCPProtocol:
 
 
 class TestInventoryAgentExecutor:
-    """InventoryAgentExecutor 测试：mock LLM，通过真实 MCP 工具查询数据库"""
+    """InventoryAgentExecutor 测试：mock 大模型，通过真实 MCP 工具查询数据库"""
 
     @patch("hybrid_official_demo.create_client")
     def test_init(self, mock_create):
@@ -183,7 +183,7 @@ class TestInventoryAgentExecutor:
     @patch("hybrid_official_demo.create_client")
     @pytest.mark.asyncio
     async def test_execute_product_id_path(self, mock_create):
-        """LLM 成功提取产品 ID，走精确查询路径"""
+        """大模型成功提取产品 ID，走精确查询路径"""
         mock_client = MagicMock()
         mock_client.call_model.return_value = "P-101"
         mock_create.return_value = mock_client
@@ -229,7 +229,7 @@ class TestInventoryAgentExecutor:
     @patch("hybrid_official_demo.create_client")
     @pytest.mark.asyncio
     async def test_execute_fallback_sql_path(self, mock_create):
-        """LLM 未能提取产品 ID，降级为 SQL 模式"""
+        """大模型未能提取产品 ID，降级为 SQL 模式"""
         mock_client = MagicMock()
         # 第一次调用返回无法通过校验的值，触发降级
         # 第二次调用返回 SQL 语句
@@ -255,7 +255,7 @@ class TestInventoryAgentExecutor:
     @patch("hybrid_official_demo.create_client")
     @pytest.mark.asyncio
     async def test_execute_strips_markdown_from_sql(self, mock_create):
-        """降级 SQL 路径：LLM 返回带 ```sql 标记时应能正确剥离"""
+        """降级 SQL 路径：大模型返回带 ```sql 标记时应能正确剥离"""
         mock_client = MagicMock()
         mock_client.call_model.side_effect = [
             "UNKNOWN",

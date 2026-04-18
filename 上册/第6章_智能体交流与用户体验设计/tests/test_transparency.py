@@ -4,7 +4,7 @@
 tests/test_transparency.py
 
 透明准则演示模块的单元测试。
-全部使用 @patch 隔离 LLM 调用，确保测试在无 API Key 环境下可运行。
+全部使用 @patch 隔离大模型调用，确保测试在无 API Key 环境下可运行。
 """
 
 import json
@@ -110,7 +110,7 @@ class TestTransparentResponse:
 
 
 # ---------------------------------------------------------------------------
-# TransparentResponseGenerator 测试（需要 mock LLM 调用）
+# TransparentResponseGenerator 测试（需要 mock 大模型调用）
 # ---------------------------------------------------------------------------
 
 class TestTransparentResponseGenerator:
@@ -122,7 +122,7 @@ class TestTransparentResponseGenerator:
             return TransparentResponseGenerator()
 
     def _llm_return(self, data: dict) -> str:
-        """构造模拟 LLM 返回的 JSON 字符串。"""
+        """构造模拟大模型返回的 JSON 字符串。"""
         return json.dumps(data, ensure_ascii=False)
 
     def test_generate_certain_response(self):
@@ -183,7 +183,7 @@ class TestTransparentResponseGenerator:
         assert resp.certainty == CertaintyLevel.LIKELY
 
     def test_parse_response_with_markdown_wrapper(self):
-        """生成器应能处理 LLM 返回带 ```json ``` 包装的情况。"""
+        """生成器应能处理大模型返回带 ```json ``` 包装的情况。"""
         mock_data = {
             "content": "内容。",
             "certainty": "certain",
@@ -197,7 +197,7 @@ class TestTransparentResponseGenerator:
         assert resp.certainty == CertaintyLevel.CERTAIN
 
     def test_parse_invalid_json_raises_value_error(self):
-        """LLM 返回无效 JSON 时应抛出 ValueError。"""
+        """大模型返回无效 JSON 时应抛出 ValueError。"""
         gen = self._make_generator()
         with patch("transparency_demo.call_model", return_value="这不是 JSON"):
             with pytest.raises(ValueError, match="无法解析"):

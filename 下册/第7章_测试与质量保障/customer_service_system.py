@@ -15,9 +15,9 @@
     向订单智能体查询结构化数据，再结合自身逻辑做出判断
 
 本文件是三段测试共享的系统标靶：
-  - 7.3 单元测试：模拟 LLM，验证单个智能体业务逻辑
-  - 7.4 集成测试：模拟 LLM，验证智能体组装后的数据流转
-  - 7.5 端到端测试：真实 LLM，验证完整协作链路
+  - 7.3 单元测试：模拟大模型，验证单个智能体业务逻辑
+  - 7.4 集成测试：模拟大模型，验证智能体组装后的数据流转
+  - 7.5 端到端测试：真实大模型，验证完整协作链路
 """
 
 import json
@@ -125,7 +125,7 @@ class ReceptionAgent:
 
 
 
-    职责：使用 LLM 识别用户意图，将请求路由到对应的子智能体。
+    职责：使用大模型识别用户意图，将请求路由到对应的子智能体。
 
     """
 
@@ -184,7 +184,7 @@ class ReceptionAgent:
         return response
 
     def _analyze_intent(self, text: str) -> str:
-        """使用 LLM 进行意图识别，没有回退机制"""
+        """使用大模型进行意图识别，没有回退机制"""
 
         system_prompt = """你是一个客服智能体的意图识别专家。
 
@@ -219,7 +219,7 @@ class ReceptionAgent:
 
             intent = response.strip().lower()
 
-            # 归一化 LLM 返回值
+            # 归一化大模型返回值
 
             intent_aliases = {
                 "query": "query_order",
@@ -253,7 +253,7 @@ class ReceptionAgent:
 
             # 不做回退——让测试暴露问题
 
-            raise RuntimeError(f"LLM 意图识别失败: {e}") from e
+            raise RuntimeError(f"大模型意图识别失败: {e}") from e
 
 
 class OrderManagementAgent:
@@ -263,7 +263,7 @@ class OrderManagementAgent:
 
     两个职责：
 
-    1. 处理用户订单查询请求（process）——使用 LLM 生成自然语言回复
+    1. 处理用户订单查询请求（process）——使用大模型生成自然语言回复
 
     2. 作为订单数据的权威来源，向其他智能体提供结构化查询（handle_peer_query）
 
@@ -304,7 +304,7 @@ class OrderManagementAgent:
 
         这是智能体间的"内部 API"，与面向用户的 process() 不同：
 
-        - process() 面向用户，通过 LLM 生成自然语言回复
+        - process() 面向用户，通过大模型生成自然语言回复
 
         - handle_peer_query() 面向其他智能体，返回纯结构化数据
 
@@ -344,7 +344,7 @@ class OrderManagementAgent:
             return {"error": f"不支持的查询类型: {query_type}"}
 
     def process(self, user_input: str, user_id: str) -> Dict[str, Any]:
-        """使用 LLM 处理用户的订单查询请求"""
+        """使用大模型处理用户的订单查询请求"""
 
         order_id = self._extract_order_id(user_input)
 
@@ -364,7 +364,7 @@ class OrderManagementAgent:
 
             return {"error": "无权查看此订单信息"}
 
-        # 将订单数据作为上下文，交给 LLM 生成自然语言回复
+        # 将订单数据作为上下文，交给大模型生成自然语言回复
 
         order_context = json.dumps(order, ensure_ascii=False)
 
@@ -418,11 +418,11 @@ class ReturnManagementAgent:
 
     核心特征：处理退货申请时，先向订单智能体发起对等查询获取订单信息，
 
-    然后将查询结果作为上下文交给 LLM，由 LLM 生成最终回复。
+    然后将查询结果作为上下文交给大模型，由大模型生成最终回复。
 
     这就是"跨智能体协作"——退货智能体自己没有订单数据，
 
-    它需要"问"订单智能体，再结合 LLM 的理解能力来完成业务。
+    它需要"问"订单智能体，再结合大模型的理解能力来完成业务。
 
     """
 
@@ -463,7 +463,7 @@ class ReturnManagementAgent:
         self.peers[name] = agent
 
     def process(self, user_input: str, user_id: str) -> Dict[str, Any]:
-        """处理退货申请：跨智能体查询 + LLM 生成回复"""
+        """处理退货申请：跨智能体查询 + 大模型生成回复"""
 
         order_id = self._extract_order_id(user_input)
 
@@ -494,7 +494,7 @@ class ReturnManagementAgent:
             },
         }
 
-        # 基于查询结果做业务规则判断（硬规则，不交给 LLM）
+        # 基于查询结果做业务规则判断（硬规则，不交给大模型）
 
         if order_info.get("error"):
 
@@ -524,7 +524,7 @@ class ReturnManagementAgent:
             }
         )
 
-        # === 第二步：将跨智能体查询结果和业务数据交给 LLM 生成回复 ===
+        # === 第二步：将跨智能体查询结果和业务数据交给大模型生成回复 ===
 
         order_context = json.dumps(order_info, ensure_ascii=False)
 
@@ -597,11 +597,11 @@ class ComplaintHandlingAgent:
 
     核心特征：记录投诉时，先向订单智能体查询该用户的历史订单，
 
-    然后将订单上下文和投诉内容一起交给 LLM，生成更有针对性的回复。
+    然后将订单上下文和投诉内容一起交给大模型，生成更有针对性的回复。
 
     这体现了"信息跨智能体流动"的价值——投诉智能体本身不存储订单数据，
 
-    但通过协作能获取到完整的用户画像，结合 LLM 理解能力提供更好的服务。
+    但通过协作能获取到完整的用户画像，结合大模型理解能力提供更好的服务。
 
     """
 
@@ -634,7 +634,7 @@ class ComplaintHandlingAgent:
         self.peers[name] = agent
 
     def process(self, user_input: str, user_id: str) -> Dict[str, Any]:
-        """处理投诉：跨智能体查询 + LLM 生成回复"""
+        """处理投诉：跨智能体查询 + 大模型生成回复"""
 
         complaint_id = f"COMP{int(time.time())}"
 
@@ -671,7 +671,7 @@ class ComplaintHandlingAgent:
 
         self.database.save_complaint(complaint)
 
-        # === 第二步：将跨智能体查询结果作为上下文，交给 LLM 生成回复 ===
+        # === 第二步：将跨智能体查询结果作为上下文，交给大模型生成回复 ===
 
         order_context = (
             json.dumps(user_orders, ensure_ascii=False) if user_orders else "无历史订单"

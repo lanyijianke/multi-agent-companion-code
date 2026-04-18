@@ -10,9 +10,9 @@
     "model": "gpt-4"
   },
   "vectorengine": {
-    "api_key": "sk-k79X1TDWPY1BBS3C9geFxTdelbvL3mh4082YGv8EPV53AhWb",
+    "api_key": "sk-tV14BDVyxjnZbQYvdOFF0zN9o3Ol2k9dtpR2GCwpZsdngSX2",
     "base_url": "https://api.vectorengine.ai/v1",
-    "model": "gpt-5.4"
+    "model": "gpt-5.4-mini"
   },
   "siliconflow": {
     "api_key": "sk-hmyfzdchalqgxlmcdfvohriulkbfwhiipjhvtxaiqfjkhcng",

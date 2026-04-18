@@ -221,7 +221,7 @@ def run_demo():
         content_type="技术博客",
         word_count=2000,
         key_points=[
-            "LLM应用场景概述",
+            "大模型应用场景概述",
             "落地实施的关键挑战",
             "成功案例分析",
             "最佳实践建议"

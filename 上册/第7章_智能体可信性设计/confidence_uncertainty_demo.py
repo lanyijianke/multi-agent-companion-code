@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-第7章 智能体可解释性与透明度设计
+第7章 智能体可信性设计
 示例3: 前沿置信度评估与不确定性管理
 """
 
 import sys
 import os
 import json
-import random
 from typing import List, Dict, Any, Optional, Tuple
 from dataclasses import dataclass
 from enum import Enum
 from math import exp, sqrt
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
-from model_tools import VolcEngineClient as ModelClient, EnvironmentManager as EnvManager, validate_config, call_model, create_client
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+COMPANION_CODE_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "../.."))
+DEFAULT_MODEL_CONFIG_FILE = os.path.join(COMPANION_CODE_ROOT, "model_configs.json")
+
+if not os.environ.get("MODEL_CONFIG_FILE"):
+    os.environ["MODEL_CONFIG_FILE"] = DEFAULT_MODEL_CONFIG_FILE
+
+sys.path.insert(0, COMPANION_CODE_ROOT)
+from model_tools import validate_config, call_model, create_client
 
 
 class UncertaintySource(Enum):
@@ -64,12 +70,8 @@ class ConfidenceScore:
         calibrated = 1 / (1 + exp(-(raw_confidence - 0.5) / temperature))
         return min(max(calibrated, 0.0), 1.0)
 
-    def get_escalation_level(self, use_llm_decision: bool = False) -> EscalationLevel:
-        """
-        根据置信度确定升级处理级别
-        
-        2026前沿：支持LLM动态决策，替代硬编码阈值
-        """
+    def get_escalation_level(self) -> EscalationLevel:
+        """根据置信度确定升级处理级别"""
         # 如果有反思批判发现严重问题，直接升级
         if self.critique_findings and "严重" in self.critique_findings:
             return EscalationLevel.HUMAN_TAKEOVER
@@ -122,39 +124,23 @@ class ConfidenceScore:
 
 
 class ConfidenceAwareAgent:
-    """大模型增强的置信度感知智能体"""
+    """使用真实大模型进行置信度评估的智能体"""
 
     def __init__(self, name: str, use_llm: bool = True):
+        if not use_llm:
+            raise ValueError("第7章置信度示例必须使用真实大模型，不支持本地模拟模式。")
+
+        if not validate_config():
+            raise RuntimeError("未检测到可用的大模型配置，无法运行第7章置信度示例。")
+
         self.name = name
-        self.use_llm = use_llm
-        self.model_client = None
+        self.use_llm = True
         self.embedding_client = None
 
-        if use_llm:
-            try:
-                # 检查大模型可用性
-                if not validate_config() and not validate_config("openai"):
-                    print("⚠ LLM API不可用，降级到本地模式")
-                    self.use_llm = False
-                else:
-                    # 初始化真实的 model_client
-                    env_manager = EnvManager()
-                    config = env_manager.get_model_config()
-                    self.model_client = ModelClient(
-                        api_key=config['api_key'],
-                        base_url=config['base_url'],
-                        model=config['model']
-                    )
-                    # 初始化 embedding client，用于语义相似度计算
-                    try:
-                        self.embedding_client = create_client("siliconflow")
-                    except Exception:
-                        self.embedding_client = None
-            except Exception as e:
-                # 专门处理测试中的 mock side_effect
-                print(f"⚠ LLM 初始化失败: {e}，降级到本地模式")
-                self.use_llm = False
-                self.model_client = None
+        try:
+            self.embedding_client = create_client("siliconflow")
+        except Exception as e:
+            raise RuntimeError(f"大模型初始化失败: {e}") from e
     
     def evaluate_confidence(
         self,
@@ -175,37 +161,56 @@ class ConfidenceAwareAgent:
         4. 最终调优：结合批判结果与一致性分数，修正最终置信度
         """
 
-        try:
-            # ========== 阶段1: 初始评估 ==========
-            # 使用大模型进行综合置信度评估，获得初步信心分
-            base_score = self._llm_evaluate_confidence(task, context)
+        # ========== 阶段1: 初始评估 ==========
+        # 使用大模型进行综合置信度评估，获得初步信心分
+        base_score = self._llm_evaluate_confidence(task, context)
 
-            # ========== 阶段2: 强制批判 ==========
-            # 引导模型转换视角，专门寻找"为什么这个答案可能错误"
-            critique_findings = ""
-            if enable_self_critique and base_score.overall_confidence > 0.6:
-                critique_findings = self._self_reflect_critique(task, context, base_score)
-                base_score.critique_findings = critique_findings
+        # ========== 阶段2: 强制批判 ==========
+        # 引导模型转换视角，专门寻找"为什么这个答案可能错误"
+        critique_findings = ""
+        if enable_self_critique and base_score.overall_confidence > 0.6:
+            critique_findings = self._self_reflect_critique(task, context, base_score)
+            base_score.critique_findings = critique_findings
 
-            # ========== 阶段3: 一致性验证 ==========
-            # 通过多轮采样检查不同思考路径下结果的稳定性
-            consistency_score = 1.0
-            if enable_consistency_check:
-                consistency_score = self._check_consistency(task, context, num_consistency_samples)
-                base_score.consistency_score = consistency_score
+        # ========== 阶段3: 一致性验证 ==========
+        # 通过多轮采样检查不同思考路径下结果的稳定性
+        consistency_score = 1.0
+        if enable_consistency_check:
+            consistency_score = self._check_consistency(task, context, num_consistency_samples)
+            base_score.consistency_score = consistency_score
 
-            # ========== 阶段4: 最终调优 ==========
-            # 结合批判结果与一致性分数，修正最终置信度
-            base_score.calibrated_confidence = self._final_calibration(
-                base_score, critique_findings, consistency_score
-            )
+        return self._finalize_confidence_score(
+            base_score,
+            task,
+            context,
+            critique_findings,
+            consistency_score
+        )
 
-            return base_score
-
-        except Exception as e:
-            print(f"LLM置信度评估失败，使用规则引擎: {e}")
-            # 降级到规则引擎
-            return self._rule_based_evaluate_confidence(task, context)
+    def _finalize_confidence_score(
+        self,
+        score: ConfidenceScore,
+        task: str,
+        context: Dict[str, Any],
+        critique_findings: str,
+        consistency_score: float
+    ) -> ConfidenceScore:
+        """统一完成调优、解释和最终策略映射。"""
+        score.critique_findings = critique_findings
+        score.consistency_score = consistency_score
+        score.calibrated_confidence = self._final_calibration(score, critique_findings, consistency_score)
+        score.explanation = self._generate_explanation(
+            score.overall_confidence,
+            score.data_confidence,
+            score.reasoning_confidence,
+            score.execution_confidence,
+            score.uncertainty_sources,
+            calibrated_confidence=score.calibrated_confidence,
+            consistency_score=score.consistency_score,
+            critique_findings=score.critique_findings,
+            original_explanation=score.explanation
+        )
+        return score
 
     def _final_calibration(
         self,
@@ -327,24 +332,11 @@ class ConfidenceAwareAgent:
         # 多次评估获取样本
         for i in range(num_samples):
 
-            try:
-                # 添加轻微的随机性来模拟不同的推理路径
-                context_copy = context.copy()
-                context_copy["_sample_id"] = i  # 用于区分样本
-
-                score = self._llm_evaluate_confidence(task, context_copy)
-
-                confidences.append(score.overall_confidence)
-                explanations.append(score.explanation)
-
-            except Exception as e:
-                print(f"一致性检查样本{i}失败: {e}")
-                confidences.append(0.5)  # 默认中等置信度
-                explanations.append("评估失败")
-
-
-        if not confidences:
-            return 0.5
+            context_copy = context.copy()
+            context_copy["_sample_id"] = i  # 用于区分样本
+            score = self._llm_evaluate_confidence(task, context_copy)
+            confidences.append(score.overall_confidence)
+            explanations.append(score.explanation)
 
         # 计算一致性分数
         # 方法1: 置信度方差的倒数 (越小方差=越一致=越高分)
@@ -410,59 +402,33 @@ class ConfidenceAwareAgent:
 
 请问：这个决策可能在哪些方面出错？"""
 
-        try:
-            response = call_model(
-                prompt=user_prompt,
-                system_prompt=system_prompt,
-                temperature=0.3,  # 稍高温度以获得多样化批判
-                max_tokens=100
-            )
-            
-            critique = response.strip()
-            # 过滤掉"没有问题"类的回复
-            if any(phrase in critique for phrase in ["没有", "无", "不存在", "找不到"]):
-                return ""
-            return critique
-            
-        except Exception as e:
-            print(f"反思式批判失败: {e}")
+        response = call_model(
+            prompt=user_prompt,
+            system_prompt=system_prompt,
+            temperature=0.3,  # 稍高温度以获得多样化批判
+            max_tokens=100
+        )
+        
+        critique = response.strip()
+        # 过滤掉"没有问题"类的回复
+        if any(phrase in critique for phrase in ["没有", "无", "不存在", "找不到"]):
             return ""
+        return critique
 
 
     def _compute_explanation_similarity(self, explanations: List[str]) -> float:
         """
         计算解释文本的相似性分数
 
-        优先使用 embedding 语义相似度，失败时降级为词重叠率。
-        语义相似度能捕捉"意思相同但用词不同"的情况，
-        比纯词级别匹配更接近人类对"一致"的判断。
+        使用真实 embedding 语义相似度衡量解释文本的一致性。
         """
         if len(explanations) <= 1:
             return 1.0
 
-        # 尝试使用 embedding 语义相似度
-        if self.embedding_client is not None:
-            try:
-                return self._embedding_similarity(explanations)
-            except Exception:
-                pass  # 降级到词重叠
+        if self.embedding_client is None:
+            raise RuntimeError("embedding 客户端不可用，无法完成一致性评估。")
 
-        # 降级方案：词级别 Jaccard 相似度
-        common_words = set()
-        all_words = set()
-
-        for exp in explanations:
-            words = set(exp.lower().split())
-            if not common_words:
-                common_words = words
-            else:
-                common_words &= words
-            all_words |= words
-
-        if not all_words:
-            return 0.5
-
-        return len(common_words) / len(all_words)
+        return self._embedding_similarity(explanations)
 
     def _embedding_similarity(self, texts: List[str]) -> float:
         """基于 embedding 的余弦相似度，计算多段文本间的平均一致性"""
@@ -493,133 +459,25 @@ class ConfidenceAwareAgent:
             return 0.0
         return dot / (norm_a * norm_b)
 
-    def _rule_based_evaluate_confidence(self, task: str, context: Dict[str, Any]) -> ConfidenceScore:
-        """规则引擎置信度评估（降级方案）"""
-        # 1. 评估数据置信度
-        data_conf = self._evaluate_data_confidence(context)
-
-        # 2. 评估推理置信度
-        reasoning_conf = self._evaluate_reasoning_confidence(task, context)
-
-        # 3. 评估执行置信度
-        execution_conf = self._evaluate_execution_confidence(task)
-
-        # 4. 计算总体置信度（加权平均）
-        overall_conf = (
-            data_conf * 0.4 +
-            reasoning_conf * 0.4 +
-            execution_conf * 0.2
-        )
-
-        # 5. 识别不确定性来源
-        uncertainty_sources = self._identify_uncertainty_sources(
-            data_conf, reasoning_conf, execution_conf, context
-        )
-
-        # 6. 生成解释
-        explanation = self._generate_explanation(
-            overall_conf, data_conf, reasoning_conf, execution_conf,
-            uncertainty_sources
-        )
-
-        return ConfidenceScore(
-            overall_confidence=overall_conf,
-            data_confidence=data_conf,
-            reasoning_confidence=reasoning_conf,
-            execution_confidence=execution_conf,
-            uncertainty_sources=uncertainty_sources,
-            explanation=explanation,
-            consistency_score=0.9  # 规则引擎默认较高一致性
-        )
-
-    def _evaluate_data_confidence(self, context: Dict[str, Any]) -> float:
-        """评估输入数据的置信度"""
-        # 检查关键字段是否存在
-        required_fields = context.get("required_fields", [])
-        provided_fields = context.get("provided_data", {}).keys()
-
-        if not required_fields:
-            return 0.9  # 无特殊要求
-
-        missing_count = sum(1 for f in required_fields if f not in provided_fields)
-        completeness = 1 - (missing_count / len(required_fields))
-
-        # 检查数据质量
-        data_quality = context.get("data_quality", 0.8)
-
-        return (completeness * 0.6 + data_quality * 0.4)
-    
-    def _evaluate_reasoning_confidence(self, task: str, context: Dict[str, Any]) -> float:
-        """评估推理过程的置信度"""
-        # 检查任务是否在已知范围内
-        known_tasks = ["数据分析", "报告生成", "信息查询", "计算"]
-        is_known = any(kt in task for kt in known_tasks)
-        
-        if not is_known:
-            return 0.5  # 未知任务类型
-        
-        # 检查是否有歧义
-        is_ambiguous = context.get("is_ambiguous", False)
-        if is_ambiguous:
-            return 0.6
-        
-        return 0.9
-    
-    def _evaluate_execution_confidence(self, task: str) -> float:
-        """评估执行能力的置信度"""
-        # 简化的能力匹配评估
-        capability_map = {
-            "数据分析": 0.95,
-            "报告生成": 0.85,
-            "信息查询": 0.90,
-            "计算": 0.92,
-            "图像处理": 0.3,  # 不擅长
-            "语音识别": 0.2   # 不支持
-        }
-        
-        for task_type, conf in capability_map.items():
-            if task_type in task:
-                return conf
-        
-        return 0.5  # 未知任务类型
-    
-    def _identify_uncertainty_sources(
-        self,
-        data_conf: float,
-        reasoning_conf: float,
-        execution_conf: float,
-        context: Dict[str, Any]
-    ) -> List[UncertaintySource]:
-        """识别不确定性的来源"""
-        sources = []
-        
-        if data_conf < 0.7:
-            sources.append(UncertaintySource.DATA_QUALITY)
-        
-        if context.get("is_ambiguous", False):
-            sources.append(UncertaintySource.AMBIGUOUS_INPUT)
-        
-        if reasoning_conf < 0.6:
-            sources.append(UncertaintySource.KNOWLEDGE_GAP)
-        
-        if context.get("has_conflicts", False):
-            sources.append(UncertaintySource.CONFLICTING_EVIDENCE)
-        
-        if execution_conf < 0.5:
-            sources.append(UncertaintySource.OUT_OF_DISTRIBUTION)
-        
-        return sources
-    
     def _generate_explanation(
         self,
         overall: float,
         data: float,
         reasoning: float,
         execution: float,
-        sources: List[UncertaintySource]
+        sources: List[UncertaintySource],
+        calibrated_confidence: Optional[float] = None,
+        consistency_score: float = 1.0,
+        critique_findings: str = "",
+        original_explanation: str = ""
     ) -> str:
         """生成置信度的自然语言解释"""
-        explanation = f"总体置信度为 {overall:.2f}。"
+        explanation = original_explanation.strip()
+        if explanation:
+            if explanation[-1] not in "。！？":
+                explanation += "。"
+        else:
+            explanation = f"总体置信度为 {overall:.2f}。"
         
         # 找出最薄弱的环节
         weakest = min([
@@ -633,12 +491,17 @@ class ConfidenceAwareAgent:
         
         if sources:
             source_names = "、".join(s.value for s in sources)
-            explanation += f" 不确定性来源: {source_names}。"
+            if source_names not in explanation:
+                explanation += f" 不确定性来源: {source_names}。"
         
+        adjusted_confidence = (calibrated_confidence if calibrated_confidence is not None else overall) * consistency_score
+
         # 给出建议
-        if overall < 0.5:
+        if critique_findings and "严重" in critique_findings:
             explanation += " 建议转人工处理。"
-        elif overall < 0.8:
+        elif adjusted_confidence < 0.5:
+            explanation += " 建议转人工处理。"
+        elif adjusted_confidence < 0.8:
             explanation += " 建议人工复核结果。"
         else:
             explanation += " 可以自动处理。"
@@ -708,21 +571,17 @@ class ConfidenceAwareAgent:
         system_prompt = "你是一个执行型智能体。请根据给定的任务和上下文，直接执行任务并给出结果。"
         user_prompt = f"任务: {task}\n上下文: {json.dumps(context, ensure_ascii=False)}"
 
-        try:
-            response = call_model(
-                prompt=user_prompt,
-                system_prompt=system_prompt,
-                temperature=0.7
-            )
-            return f"{prefix}执行结果: {response}"
-        except Exception as e:
-            return f"{prefix}执行失败: {str(e)}"
+        response = call_model(
+            prompt=user_prompt,
+            system_prompt=system_prompt,
+            temperature=0.7
+        )
+        return f"{prefix}执行结果: {response}"
 
 
 def demo_confidence_scenarios():
     """演示不同置信度场景"""
-
-    agent = ConfidenceAwareAgent("数据分析智能体")
+    agent = ConfidenceAwareAgent("数据分析智能体", use_llm=True)
 
     # 场景1: 高置信度场景
     print("\n" + "="*60)
@@ -798,9 +657,10 @@ def demo_confidence_scenarios():
 def main():
     """主函数"""
 
-    print("第7章 智能体可解释性与透明度设计")
-    print("示例3: 前沿LLM置信度评估与不确定性管理")
+    print("第7章 智能体可信性设计")
+    print("示例3: 前沿大模型置信度评估与不确定性管理")
     print("=" * 60)
+    print("运行前请确保已配置可用的大模型与 embedding 服务。")
 
 
     results = demo_confidence_scenarios()

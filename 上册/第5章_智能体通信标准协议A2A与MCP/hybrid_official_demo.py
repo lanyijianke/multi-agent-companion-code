@@ -6,14 +6,14 @@
 演示一种"双重角色"的混合智能体架构，结合 A2A 的协作能力与 MCP 的工具能力：
 - 外部角色 (A2A Server)：通过 A2AStarletteApplication 暴露 HTTP/JSON-RPC 端点，
   接收来自其他智能体（如编排者）的高层业务委托
-- 内部角色 (MCP Client)：通过 FastMCP 注册的工具函数执行数据库查询
+- 内部工具层（教学简化）：在同一进程内调用 FastMCP 注册的工具函数执行数据库查询
 - 场景演示：库存智能体接收 A2A 询价请求，通过 MCP 工具查询数据库并返回结果
 
-本示例在单个文件中同时启动 A2A 服务端和客户端，演示完整的混合通信链路：
+本示例在单个文件中同时启动 A2A 服务端和客户端，演示一条教学化的混合业务链路：
 1. 客户端通过 A2ACardResolver 发现库存智能体的 Agent Card
 2. 客户端通过 A2AClient 发送库存查询任务（JSON-RPC over HTTP）
-3. 服务端 AgentExecutor 接收任务，调 LLM 生成 SQL
-4. 服务端通过 MCP 工具（FastMCP）执行 SQL 查询数据库
+3. 服务端 AgentExecutor 接收任务，优先提取产品 ID，必要时降级生成 SQL
+4. 服务端在同进程内通过 FastMCP 工具执行 SQL 查询数据库
 5. 服务端将结果封装为 Artifact 通过 A2A 协议返回给客户端
 """
 
@@ -73,12 +73,12 @@ PORT = 9998
 BASE_URL = f"http://{HOST}:{PORT}"
 
 
-# --- MCP 服务器定义（使用 FastMCP 注册数据库工具）---
+# --- MCP 工具层定义（教学简化：同进程内直接调用 FastMCP 工具）---
 
 db_mcp = FastMCP("InventoryDB")
 
 # 演示用数据库 fixture：使用 SQLite ":memory:" 模式在内存中建库，
-# 预置两条固定库存数据，用于演示大模型生成 SQL 并真实执行的全链路流程。
+# 预置两条固定库存数据，用于演示库存查询链路。
 _db_conn = sqlite3.connect(":memory:", check_same_thread=False)
 _db_conn.execute("CREATE TABLE inventory (product_id TEXT, stock INTEGER)")
 _db_conn.execute("INSERT INTO inventory VALUES ('P-101', 500)")
@@ -108,7 +108,7 @@ def query_inventory(product_id: str) -> list:
 @db_mcp.tool()
 def query_inventory_sql(sql: str) -> list:
     """
-    执行自定义 SQL 查询，返回结构化结果列表。仅供 LLM 生成 SQL 后调用。
+    执行自定义 SQL 查询，返回结构化结果列表。仅供大模型生成 SQL 后调用。
     Args:
         sql: 要执行的 SQL 查询语句。
     """
@@ -122,19 +122,19 @@ def query_inventory_sql(sql: str) -> list:
         return [{"error": str(e)}]
 
 
-# --- 混合智能体 AgentExecutor（A2A Server + MCP Client）---
+# --- 混合智能体 AgentExecutor（A2A Server + 同进程 FastMCP 工具层）---
 
 class InventoryAgentExecutor(AgentExecutor):
     """
     库存智能体执行器：双重角色架构。
 
     对外通过 A2A 协议（JSON-RPC over HTTP）接收任务委托，
-    对内通过 MCP 工具（FastMCP）执行数据库查询。
+    对内以教学简化方式直接调用 FastMCP 注册工具执行数据库查询。
 
     处理流程：
     1. 接收 A2A 任务，从 Message 中提取产品 ID
-    2. 调用大模型生成 SQL 查询语句（Reasoning）
-    3. 通过 MCP 工具执行 SQL 查询数据库（MCP Tool Call）
+    2. 优先从用户消息中提取产品 ID，必要时降级生成 SQL
+    3. 通过 FastMCP 工具执行数据库查询
     4. 将结果封装为 A2A Artifact 返回（A2A Response）
     """
 
@@ -181,19 +181,21 @@ class InventoryAgentExecutor(AgentExecutor):
                 temperature=0.0,
             ).strip()
 
-            # 校验 LLM 返回值：必须是简短的字母数字组合（排除 UNKNOWN），否则降级
+            # 校验大模型返回值：必须是简短的字母数字组合（排除 UNKNOWN），否则降级
             cleaned = llm_response.strip().upper()
+            resolved_product_id = None
             if (cleaned and cleaned != "UNKNOWN"
                     and len(cleaned) <= 20
                     and cleaned.replace("-", "").replace("_", "").isalnum()):
                 product_id = cleaned
+                resolved_product_id = product_id
                 print(f"  [Brain] 提取产品 ID: {product_id}")
                 # 提取成功，用精确查询
                 print(f"  [MCP] 调用工具查询产品 '{product_id}' 的库存...")
                 raw_result = await db_mcp.call_tool("query_inventory", {"product_id": product_id})
             else:
-                # LLM 提取失败，降级：让 LLM 生成 SQL，用通用查询工具
-                print(f"  [Brain] LLM 未能提取产品 ID，降级为 SQL 模式...")
+                # 大模型提取失败，降级：让大模型生成 SQL，用通用查询工具
+                print(f"  [Brain] 大模型未能提取产品 ID，降级为 SQL 模式...")
                 sql_system_prompt = (
                     "你是一个 SQL 生成工具。"
                     "数据库表名为 'inventory'，字段有 'product_id' (TEXT) 和 'stock' (INTEGER)。"
@@ -213,6 +215,9 @@ class InventoryAgentExecutor(AgentExecutor):
                 if raw_result.content else []
             )
 
+            if db_result and isinstance(db_result[0], dict) and "error" in db_result[0]:
+                raise ValueError(f"MCP 查询失败: {db_result[0]['error']}")
+
             stock_level = (
                 db_result[0].get("stock", 0)
                 if db_result and "stock" in db_result[0]
@@ -221,7 +226,8 @@ class InventoryAgentExecutor(AgentExecutor):
 
             # Step 3: A2A Response — 封装为 Artifact 返回
             result_data = {
-                "product_id": query,
+                "product_id": resolved_product_id,
+                "original_query": query,
                 "available_stock": stock_level,
                 "db_raw_response": db_result,
             }
@@ -385,10 +391,10 @@ async def main():
     await run_client()
 
     print("\n--- 演示完成 ---")
-    print("本示例演示了 A2A + MCP 混合架构的完整通信链路：")
+    print("本示例演示了 A2A + MCP 混合架构的教学化业务链路：")
     print("  1. 客户端通过 A2A 协议发送库存查询任务（HTTP/JSON-RPC）")
-    print("  2. 服务端 AgentExecutor 接收任务，调 LLM 生成 SQL")
-    print("  3. 服务端通过 MCP 工具（FastMCP）执行 SQL 查询数据库")
+    print("  2. 服务端 AgentExecutor 优先提取产品 ID，必要时降级生成 SQL")
+    print("  3. 服务端在同进程内调用 FastMCP 工具查询数据库（教学简化）")
     print("  4. 服务端将结果封装为 Artifact 通过 A2A 协议返回")
 
 

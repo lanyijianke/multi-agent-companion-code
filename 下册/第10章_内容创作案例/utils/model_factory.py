@@ -1,7 +1,7 @@
 """
 大模型工厂模块
 
-提供统一的 大模型 创建接口和重试机制
+提供统一的大模型创建接口和重试机制
 """
 import time
 import functools
@@ -17,7 +17,7 @@ from config import settings
 
 def get_llm(temperature: float = 0.7) -> ChatOpenAI:
     """
-    获取 大模型 实例
+    获取大模型实例
     
     Args:
         temperature: 生成温度，默认0.7
@@ -26,7 +26,7 @@ def get_llm(temperature: float = 0.7) -> ChatOpenAI:
         ChatOpenAI 实例
     """
     if not settings.llm:
-        raise ValueError("LLM 配置未加载，请检查 model_configs.json")
+        raise ValueError("大模型配置未加载，请检查 model_configs.json")
     
     return ChatOpenAI(
         model=settings.llm.model,
@@ -87,23 +87,23 @@ def with_retry(
 @with_retry(max_attempts=3, delay_seconds=1, backoff_factor=2)
 def call_llm_safely(llm: ChatOpenAI, input_data: Any) -> Any:
     """
-    带重试的安全 大模型 调用
+    带重试的安全大模型调用
     
     Args:
         llm: ChatOpenAI 实例
         input_data: 输入数据
         
     Returns:
-        大模型 响应结果
+        大模型响应结果
     """
     return llm.invoke(input_data)
 
 
 if __name__ == "__main__":
-    # 测试 大模型 工厂
-    print("=== 测试 LLM 工厂 ===")
+    # 测试大模型工厂
+    print("=== 测试大模型工厂 ===")
     try:
         llm = get_llm(temperature=0.5)
-        print(f"✅ LLM 创建成功: {llm.model_name}")
+        print(f"✅ 大模型创建成功: {llm.model_name}")
     except Exception as e:
-        print(f"❌ LLM 创建失败: {e}")
+        print(f"❌ 大模型创建失败: {e}")

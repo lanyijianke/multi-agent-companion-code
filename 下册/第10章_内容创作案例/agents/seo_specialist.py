@@ -25,7 +25,7 @@ def create_seo_agent() -> Agent:
     """
     
     if not settings.llm:
-        raise ValueError("LLM 配置未加载，请检查 model_configs.json")
+        raise ValueError("大模型配置未加载，请检查 model_configs.json")
     
     llm = ChatOpenAI(
         model=settings.llm.model,

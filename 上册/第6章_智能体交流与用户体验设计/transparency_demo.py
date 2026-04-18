@@ -237,7 +237,7 @@ caveats 规则：
 
     def __init__(self, retriever: Optional[SimpleKnowledgeRetriever] = None):
         if not validate_config() and not validate_config("openai"):
-            raise RuntimeError("LLM API 不可用，请检查 model_configs.json 中的配置")
+            raise RuntimeError("大模型 API 不可用，请检查 model_configs.json 中的配置")
         self.retriever = retriever or SimpleKnowledgeRetriever()
 
     def generate(self, query: str) -> TransparentResponse:

@@ -202,7 +202,7 @@ class TestReceptionAgent:
         assert issubclass(fresh_dtm.ReceptionAgent, fresh_dtm.TracedAgent)
 
     def test_process_returns_expected_format(self, fresh_dtm):
-        """ReceptionAgent.process() 返回值应包含 LLM 响应和任务分配信息"""
+        """ReceptionAgent.process() 返回值应包含大模型响应和任务分配信息"""
         agent = fresh_dtm.ReceptionAgent("接待智能体")
         tracer = fresh_dtm.tracer
 

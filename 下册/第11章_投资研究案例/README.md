@@ -6,7 +6,7 @@
 
 ```
 第11章_投资研究案例/
-├── config.py              # 配置管理（LLM、AutoGen 运行时配置）
+├── config.py              # 配置管理（大模型、AutoGen 运行时配置）
 ├── main.py                # 主程序入口
 ├── research_chat.py       # RoundRobinGroupChat 管理核心模块
 ├── tools/                 # 工具函数

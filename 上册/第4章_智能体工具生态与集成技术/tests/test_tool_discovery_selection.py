@@ -10,7 +10,9 @@
 import pytest
 import sys
 import os
-from unittest.mock import patch
+import subprocess
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 # 添加父目录到Python路径，以便导入示例模块
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -19,7 +21,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
 
 # 导入测试模块
 from tool_discovery_selection_demo import (
-    Tool, HierarchicalToolDiscovery, KeywordBasedToolDiscovery, ContextAwareToolSelector
+    Tool, HierarchicalToolDiscovery, KeywordBasedToolDiscovery,
+    ContextAwareToolSelector, ToolSelector, get_demo_cases, get_demo_tools
 )
 
 
@@ -374,6 +377,125 @@ class TestContextAwareToolSelector:
         assert isinstance(result, dict)
         assert "intent" in result
         assert "confidence" in result
+
+
+class TestToolSelector:
+    """测试标准 API 工具选择器"""
+
+    @patch('tool_discovery_selection_demo.get_client')
+    def test_init_uses_default_get_client(self, mock_get_client):
+        """未传入 client 时应使用 get_client 的默认配置"""
+        mock_client = object()
+        mock_get_client.return_value = mock_client
+
+        selector = ToolSelector()
+
+        assert selector.client is mock_client
+        mock_get_client.assert_called_once_with()
+
+    def test_unknown_tool_returns_error_without_calling_model(self):
+        """未知工具应直接返回错误，而不是再次调用模型"""
+        mock_client = MagicMock()
+        selector = ToolSelector(client=mock_client)
+
+        result = selector._execute_tool_by_name("unknown_tool", {"query": "智能体工具调用"})
+
+        assert result == "未知工具: unknown_tool"
+        mock_client.call_model.assert_not_called()
+
+    def test_select_tools_passes_system_prompt(self):
+        """示例级约束提示应透传给模型调用"""
+        mock_client = MagicMock()
+        mock_client.call_model.return_value = "最终回答"
+        selector = ToolSelector(client=mock_client)
+        tools = [
+            Tool(
+                name="calculate",
+                description="执行数学计算。遇到明确算术请求时优先调用该工具，不要直接心算。",
+                parameters={"expression": {"type": "string", "description": "数学表达式"}},
+            )
+        ]
+        system_prompt = "你正在演示工具调用。遇到算术问题时不要直接口算，请优先调用 calculate 工具。"
+
+        result = selector.select_tools("帮我计算一下15加27等于多少", tools, system_prompt=system_prompt)
+
+        assert result["final_answer"] == "最终回答"
+        mock_client.call_model.assert_called_once()
+        assert mock_client.call_model.call_args.kwargs["system_prompt"] == system_prompt
+
+    def test_demo_cases_add_calculate_guidance(self):
+        """计算示例应携带额外提示，提升工具调用稳定性"""
+        demo_cases = get_demo_cases()
+
+        assert demo_cases[0]["system_prompt"] is None
+        assert "15加27" in demo_cases[1]["question"]
+        assert "calculate" in demo_cases[1]["system_prompt"]
+        assert "不要直接口算" in demo_cases[1]["system_prompt"]
+
+    def test_demo_tools_only_keep_weather_and_calculate(self):
+        """演示工具列表应只保留真正执行的工具"""
+        tool_names = [tool.name for tool in get_demo_tools()]
+
+        assert tool_names == ["get_weather", "calculate"]
+
+    def test_module_can_be_imported_from_chapter_directory(self):
+        """脚本在章节目录下直接导入时也应能找到 companion_code 根路径"""
+        chapter_dir = Path(__file__).resolve().parent.parent
+        module_path = chapter_dir / "tool_discovery_selection_demo.py"
+        command = [
+            sys.executable,
+            "-c",
+            (
+                "import importlib.util; "
+                "spec = importlib.util.spec_from_file_location('demo_module', r'"
+                f"{module_path}"
+                "'); "
+                "module = importlib.util.module_from_spec(spec); "
+                "spec.loader.exec_module(module); "
+                "print(module.ToolSelector.__name__)"
+            ),
+        ]
+
+        result = subprocess.run(
+            command,
+            cwd=chapter_dir,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert "ToolSelector" in result.stdout
+
+    def test_module_bootstraps_model_config_path(self):
+        """从章节目录导入时应自动指向 companion_code 下的模型配置文件"""
+        chapter_dir = Path(__file__).resolve().parent.parent
+        module_path = chapter_dir / "tool_discovery_selection_demo.py"
+        command = [
+            sys.executable,
+            "-c",
+            (
+                "import os, importlib.util; "
+                "os.environ.pop('MODEL_CONFIG_FILE', None); "
+                "spec = importlib.util.spec_from_file_location('demo_module', r'"
+                f"{module_path}"
+                "'); "
+                "module = importlib.util.module_from_spec(spec); "
+                "spec.loader.exec_module(module); "
+                "print(os.environ.get('MODEL_CONFIG_FILE', ''))"
+            ),
+        ]
+
+        result = subprocess.run(
+            command,
+            cwd=chapter_dir,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip().endswith("companion_code/model_configs.json")
 
 
 class TestIntegration:

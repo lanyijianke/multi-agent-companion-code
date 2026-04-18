@@ -12,7 +12,7 @@
 #   run_promptfoo.py 在运行前自动读取配置文件，将 API Key 和 Base URL
 #   注入到 OPENAI_API_KEY / OPENAI_BASE_URL 环境变量中。
 #
-# ⚠️ 关于 llm-rubric 评分模型:
+# ⚠️ 关于 llm-rubric 大模型评分:
 #   llm-rubric 默认使用 gpt-5（通过 api.openai.com）进行评分，
 #   不会继承 providers 中配置的 apiBaseUrl。
 #   因此需要在 defaultTest.options.provider 中显式指定评分模型，
@@ -41,7 +41,7 @@ providers:
 # 默认测试配置
 defaultTest:
   options:
-    # 指定 llm-rubric 评分模型（与 providers 中 ID 一致，以继承 apiBaseUrl）
+    # 指定 llm-rubric 大模型评分模型（与 providers 中 ID 一致，以继承 apiBaseUrl）
     provider: openai:chat:gpt-5.4-mini
     # 评估超时时间
     timeout: 30000

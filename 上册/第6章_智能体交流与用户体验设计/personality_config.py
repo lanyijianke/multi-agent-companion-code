@@ -16,8 +16,15 @@ import json
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass
 
-# 导入大模型工具
-from model_tools import validate_config, call_model
+try:
+    from model_tools import validate_config, call_model
+except ImportError:
+    import sys
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    companion_root = os.path.dirname(os.path.dirname(current_dir))
+    if companion_root not in sys.path:
+        sys.path.append(companion_root)
+    from model_tools import validate_config, call_model
 
 
 @dataclass
@@ -46,11 +53,12 @@ class DynamicResponseGenerator:
 
         # 检查大模型可用性
         if not validate_config() and not validate_config("openai"):
-            raise RuntimeError("LLM API不可用，请检查model_configs.json中的配置")
+            raise RuntimeError("大模型 API 不可用，请检查 model_configs.json 中的配置")
 
     def _build_system_prompt(self) -> str:
         """构建基于人格配置的系统提示"""
         traits = self.config.core_traits
+        style = self.config.communication_style
         formality = traits.get("formality_level", 0.5)
         tone = traits.get("tone", "professional")
         verbosity = traits.get("verbosity", "concise")
@@ -70,6 +78,12 @@ class DynamicResponseGenerator:
 
 沟通原则：
 {chr(10).join(f"- {stmt}" for stmt in self.config.boundary_statements)}
+
+表达策略：
+- 打招呼风格：{style.get("greeting_style", "自然友好")}
+- 不确定性处理：{style.get("uncertainty_handling", "如实说明")}
+- 错误响应策略：{style.get("error_response", "说明原因并提供替代方案")}
+- 能力边界披露：{style.get("capability_disclosure", "主动说明边界")}
 
 请根据这些特征和当前场景生成合适的响应。保持性格一致性，自然流畅。"""
 
@@ -143,14 +157,14 @@ class DynamicResponseGenerator:
                     "formality": self.config.core_traits.get("formality_level", 0.5),
                     "tone": self.config.core_traits.get("tone", "professional")
                 },
-                "reasoning": f"基于{self.config.name}的人格特征，使用LLM生成响应"
+                "reasoning": f"基于{self.config.name}的人格特征，使用大模型生成响应"
             }
 
         except Exception as e:
             return {
                 "text": f"抱歉，我暂时无法生成响应。错误：{e}",
                 "metadata": {"scenario": scenario, "error": str(e)},
-                "reasoning": "LLM调用失败"
+                "reasoning": "大模型调用失败"
             }
 
 
@@ -215,11 +229,11 @@ class PersonalityManager:
     def save_config(self):
         """保存当前配置到文件"""
         data = {
-            "name": self.config.current_config.name,
-            "role": self.config.current_config.role,
-            "core_traits": self.config.current_config.core_traits,
-            "communication_style": self.config.current_config.communication_style,
-            "boundary_statements": self.config.current_config.boundary_statements
+            "name": self.current_config.name,
+            "role": self.current_config.role,
+            "core_traits": self.current_config.core_traits,
+            "communication_style": self.current_config.communication_style,
+            "boundary_statements": self.current_config.boundary_statements
         }
 
         with open(self.config_path, 'w', encoding='utf-8') as f:
@@ -272,7 +286,7 @@ def create_sample_config_file():
 
 def interactive_demo():
     """交互式大模型人格配置演示"""
-    print("=== LLM驱动人格配置系统演示 ===\n")
+    print("=== 大模型驱动人格配置系统演示 ===\n")
 
     try:
         # 创建人格管理器
@@ -282,7 +296,7 @@ def interactive_demo():
         print(f"加载人格配置: {manager.current_config.name} ({manager.current_config.role})")
         print(f"当前正式程度: {manager.current_config.core_traits['formality_level']}")
         print(f"当前语气风格: {manager.current_config.core_traits['tone']}")
-        print("LLM API: 已连接")
+        print("大模型 API: 已连接")
     except RuntimeError as e:
         print(f"错误: {e}")
         return
@@ -320,7 +334,7 @@ def main():
     """主函数"""
     import argparse
 
-    parser = argparse.ArgumentParser(description="LLM驱动人格配置系统演示")
+    parser = argparse.ArgumentParser(description="大模型驱动人格配置系统演示")
     parser.add_argument("--interactive", action="store_true",
                        help="运行交互式演示")
     parser.add_argument("--scenario", type=str,

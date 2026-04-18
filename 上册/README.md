@@ -70,7 +70,6 @@ python 第8章_AutoGen框架技术深度解析/01_writer_critic_demo.py
 | 文件 | 说明 | 需要API |
 |------|------|---------|
 | a2a_official_demo.py | A2A协议官方SDK演示 | ✅ |
-| a2a_agent_card.json | 智能体身份卡片配置 | ❌ |
 | mcp_fastmcp_demo.py | MCP协议FastMCP服务器演示 | ❌ |
 | hybrid_official_demo.py | A2A+MCP混合协议演示 | ✅ |
 
@@ -85,11 +84,11 @@ python 第8章_AutoGen框架技术深度解析/01_writer_critic_demo.py
 
 ---
 
-### 第7章 智能体可解释性与透明度设计
+### 第7章 智能体可信性设计
 | 文件 | 说明 | 需要API |
 |------|------|---------|
-| decision_chain_tracking_demo.py | 决策链追踪与可视化 | ❌ |
-| confidence_uncertainty_demo.py | 置信度评估与不确定性管理 | 可选 |
+| decision_chain_tracking_demo.py | 决策链追踪与可视化 | ✅ |
+| confidence_uncertainty_demo.py | 置信度评估与不确定性管理 | ✅ |
 
 ---
 
@@ -165,7 +164,7 @@ A: 需安装MCP SDK: `pip install "mcp[cli]"`，然后使用`mcp run mcp_fastmcp
 ├── 第4章_智能体工具生态与集成技术/
 ├── 第5章_智能体通信标准协议A2A与MCP/
 ├── 第6章_智能体交流与用户体验设计/
-├── 第7章_智能体可解释性与透明度设计/
+├── 第7章_智能体可信性设计/
 ├── 第8章_AutoGen框架技术深度解析/
 ├── 第9章_LangGraph框架技术深度解析/
 └── 第10章_CrewAI框架技术深度解析/

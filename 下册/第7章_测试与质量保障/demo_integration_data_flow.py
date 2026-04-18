@@ -32,7 +32,7 @@ from 下册.第7章_测试与质量保障.customer_service_system import (  # no
 
 
 def create_system_with_mock_llm():
-    """创建完整的客服系统，所有智能体使用 Mock LLM。"""
+    """创建完整的客服系统，所有智能体使用 Mock 大模型。"""
     shared_db = MockDatabase()
     shared_approval = MockApprovalSystem()
     mock_llm = Mock()
@@ -116,7 +116,7 @@ def demo_data_flow():
     return_agent = components["return"]
     complaint_agent = components["complaint"]
 
-    # 配置 Mock LLM 返回结构化 JSON
+    # 配置 Mock 大模型返回结构化 JSON
     mock_llm.call_model.return_value = json.dumps(
         {"status": "已通过", "message": "退货申请已通过。"}, ensure_ascii=False
     )
@@ -144,8 +144,8 @@ def demo_data_flow():
     collab2 = result2.get("collaboration", {})
     print("    数据流转路径: 退货智能体 → 订单智能体 (handle_peer_query)")
     print(f"    查询结果: 订单状态 = {collab2.get('query_result', {}).get('status')}")
-    print(f"    业务判断: {result2.get('error', '允许退货')} (由代码判断，不经过 LLM)")
-    print("    LLM 是否被调用: 否 (拒绝逻辑是程序化的)")
+    print(f"    业务判断: {result2.get('error', '允许退货')} (由代码判断，不经过大模型)")
+    print("    大模型是否被调用: 否 (拒绝逻辑是程序化的)")
 
     # ---- 场景3: 投诉 → 订单 查询 ----
     print("\n  场景: 投诉智能体向订单智能体查询用户历史订单")

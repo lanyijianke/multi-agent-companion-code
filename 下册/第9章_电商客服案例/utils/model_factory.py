@@ -80,7 +80,7 @@ def with_retry(max_attempts=3, delay_seconds=1, backoff_factor=2):
 @with_retry(max_attempts=3, delay_seconds=1)
 def call_llm_safely(llm, input_data):
     """
-    带重试的安全 大模型 调用
+    带重试的安全大模型调用
     
     【使用示例】
     from utils.model_factory import call_llm_safely
@@ -88,4 +88,3 @@ def call_llm_safely(llm, input_data):
     result = call_llm_safely(llm, {"messages": [...]})
     """
     return llm.invoke(input_data)
-

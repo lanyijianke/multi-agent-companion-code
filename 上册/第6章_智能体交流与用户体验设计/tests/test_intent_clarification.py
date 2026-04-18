@@ -23,8 +23,8 @@ class TestIntentClarificationSystem:
 
     def setup_method(self):
         """测试前准备"""
-        # 必须确保 model_configs.json 存在或被 mock
-        with patch('model_tools.validate_config', return_value=True):
+        # patch 模块内本地引用，避免依赖外部配置文件存在
+        with patch('intent_clarification.validate_config', return_value=True):
             self.system = IntentClarificationSystem()
 
     @patch('intent_clarification.call_model')
@@ -72,20 +72,11 @@ class TestIntentClarificationSystem:
 
     @patch('intent_clarification.call_model')
     def test_clear_high_risk_requires_confirmation(self, mock_call):
-        """测试意图明确但属于高风险操作时，应触发二次确认（confirm）。
-
-        伤害不对称性原则：即使意图清晰，高风险操作也必须进入确认环节。
-        UNCLEAR 被 RiskManager 映射为 HIGH 风险；
-        is_ambiguous=False 表示"识别结论是确定的（就是 unclear）"——
-        此时决策树走 not ambiguous + HIGH risk → confirm。
-
-        注意：此处必须 patch 'intent_clarification.call_model'（模块内本地引用），
-        而非 'model_tools.call_model'，否则 from...import 导入的本地名不受影响。
-        """
+        """测试高风险且已识别意图时，应触发二次确认（confirm）。"""
         mock_call.return_value = json.dumps({
-            "intent": "unclear",   # UNCLEAR → HIGH 风险
-            "is_ambiguous": False, # 意图清晰（非模糊）→ 不走 clarify/fallback
-            "entities": {}
+            "intent": "refund_request",
+            "is_ambiguous": False,
+            "entities": {"request": "退款"}
         })
 
         result = self.system.process_query("帮我直接操作账户")
@@ -93,6 +84,19 @@ class TestIntentClarificationSystem:
             "高风险且意图清晰时，应要求二次确认而非直接执行"
         )
         assert result["risk_level"] == "high"
+
+    @patch('intent_clarification.call_model')
+    def test_unclear_non_ambiguous_still_falls_back(self, mock_call):
+        """UNCLEAR 代表未识别意图，即使标记非模糊也应兜底。"""
+        mock_call.return_value = json.dumps({
+            "intent": "unclear",
+            "is_ambiguous": False,
+            "entities": {}
+        })
+
+        result = self.system.process_query("帮我直接操作账户")
+        assert result["decision"] == "fallback"
+        assert "无法准确理解" in result["response"]
 
 
 if __name__ == "__main__":

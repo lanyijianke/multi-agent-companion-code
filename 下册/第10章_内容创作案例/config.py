@@ -1,6 +1,6 @@
 """
 配置管理模块
-统一管理 大模型 配置、搜索 API 配置和 CrewAI 运行时配置
+统一管理大模型配置、搜索 API 配置和 CrewAI 运行时配置
 """
 import os
 import json
@@ -11,7 +11,7 @@ from typing import Optional
 
 @dataclass
 class LLMConfig:
-    """大模型 配置"""
+    """大模型配置"""
     api_key: str
     base_url: str
     model: str
@@ -86,7 +86,7 @@ class Config:
                     print(f"✅ 配置加载成功: {config_path}")
                     print(f"   模型: {self.llm.model}")
                 else:
-                    print("⚠️  model_configs.json 中未找到有效的 LLM 配置")
+                    print("⚠️  model_configs.json 中未找到有效的大模型配置")
                     
             except Exception as e:
                 print(f"⚠️  配置加载失败: {e}")
@@ -128,7 +128,7 @@ class Config:
     def validate(self) -> bool:
         """验证配置是否完整"""
         if not self.llm or not self.llm.api_key:
-            print("❌ 错误: 缺少 LLM 配置")
+            print("❌ 错误: 缺少大模型配置")
             print("   请确保 model_configs.json 存在或设置环境变量")
             return False
         return True
@@ -143,7 +143,7 @@ if __name__ == "__main__":
     print("\n=== 配置验证 ===")
     if settings.validate():
         print("✅ 配置验证通过")
-        print(f"   LLM 模型: {settings.llm.model}")
+        print(f"   大模型: {settings.llm.model}")
         print(f"   搜索模式: {'模拟' if settings.search.use_mock else '真实API'}")
     else:
         print("❌ 配置验证失败")

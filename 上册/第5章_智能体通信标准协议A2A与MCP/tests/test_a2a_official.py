@@ -4,7 +4,7 @@
 第5章 A2A协议官方SDK演示 - 单元测试
 
 覆盖：a2a-sdk 数据模型（AgentSkill, AgentCard, AgentInterface, AgentCapabilities, TaskState）、
-GitHubAgentExecutor 执行逻辑（mock LLM，验证 EventQueue 事件推送）、
+GitHubAgentExecutor 执行逻辑（mock 大模型，验证 EventQueue 事件推送）、
 build_server() 服务构建。
 """
 
@@ -201,7 +201,7 @@ class TestTaskState:
 
 
 class TestGitHubAgentExecutor:
-    """GitHubAgentExecutor 测试：mock LLM，验证 EventQueue 事件推送"""
+    """GitHubAgentExecutor 测试：mock 大模型，验证 EventQueue 事件推送"""
 
     @patch("a2a_official_demo.create_client")
     def test_init(self, mock_create):
@@ -267,7 +267,7 @@ class TestGitHubAgentExecutor:
     @patch("a2a_official_demo.create_client")
     @pytest.mark.asyncio
     async def test_execute_llm_failure_pushes_failed(self, mock_create):
-        """LLM 调用失败时应推送 failed 状态事件"""
+        """大模型调用失败时应推送 failed 状态事件"""
         mock_client = MagicMock()
         mock_client.call_model.side_effect = RuntimeError("API down")
         mock_create.return_value = mock_client

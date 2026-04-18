@@ -163,7 +163,7 @@ class CostTracker:
         embedding_calls = sum(1 for op in self.operations if op["type"] == "embedding_call")
         
         lines.append(f"\n调用次数:")
-        lines.append(f"  - LLM 调用: {llm_calls}次")
+        lines.append(f"  - 大模型调用: {llm_calls}次")
         lines.append(f"  - Embedding 调用: {embedding_calls}次")
         
         # 平均成本

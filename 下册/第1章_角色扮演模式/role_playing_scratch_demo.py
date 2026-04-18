@@ -250,7 +250,7 @@ class Role:
     description: str
     expertise: List[str]
     system_prompt: str
-    client: Any  # LLM 客户端
+    client: Any  # 大模型客户端
 
     # 角色状态
     conversation_history: List[Dict] = field(default_factory=list)

@@ -17,7 +17,7 @@
 # 安装依赖
 pip install -r requirements.txt
 
-# 配置 LLM（在项目根目录创建 model_configs.json）
+# 配置大模型（在项目根目录创建 model_configs.json）
 # 参考 model_configs.example.json
 ```
 
@@ -112,7 +112,7 @@ python main.py --demo
 - 虚假承诺检测
 - 版权风险评估
 - 内容质量评分
-- LLM 自检（可选）
+- 大模型自检（可选）
 
 ## 示例说明
 
@@ -156,7 +156,7 @@ result = crew.kickoff()
 
 ## 配置说明
 
-### LLM 配置（model_configs.json）
+### 大模型配置（model_configs.json）
 
 ```json
 {

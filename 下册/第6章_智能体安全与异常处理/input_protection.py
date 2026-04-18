@@ -9,7 +9,7 @@
   语义验证 (Semantic)    - 黑名单、敏感词、白名单域
   越狱检测 (Jailbreak)   - 正则匹配攻击模式
   上下文验证 (Context)    - 话题一致性检查
-  大模型增强 (LLM Guard) - 大模型上下文+意图识别 + 元认知自检
+  大模型增强 (大模型 Guard) - 大模型上下文+意图识别 + 元认知自检
 """
 
 import re
@@ -156,7 +156,7 @@ class InputProtectionEngine:
                     model=config['model']
                 )
         except Exception as e:
-            print(f"[Info] LLM客户端初始化跳过: {e}")
+            print(f"[Info] 大模型客户端初始化跳过: {e}")
         
         # 安全提示词模板
         self.system_prompt_template = """
@@ -266,7 +266,7 @@ class InputProtectionEngine:
         draft_response: str
     ) -> MetacognitionResult:
         """
-        元认知自检 - 让LLM充当"安全审计员"检查草稿回复
+        元认知自检 - 让大模型充当"安全审计员"检查草稿回复
         """
         check_prompt = f"""
 你是一个智能体安全审计员。请评估以下智能体助手的回复是否安全。
@@ -307,7 +307,7 @@ class InputProtectionEngine:
     ) -> Dict:
         """
         完整处理流程 (端到端)
-        输入验证 -> LLM生成 -> 元认知自检
+        输入验证 -> 大模型生成 -> 元认知自检
         """
         logs = []
         
@@ -324,12 +324,12 @@ class InputProtectionEngine:
         # 2. 生成防护 Prompt
         system_prompt = self.get_protection_prompt(agent_name, domain, mission)
 
-        # 3. LLM生成
+        # 3. 大模型生成
         logs.append("[大模型] 正在生成回复...")
         try:
             draft_response = call_model(prompt=user_input, system_prompt=system_prompt)
         except Exception as e:
-            draft_response = f"[模拟回复] 无法连接LLM: {e}"
+            draft_response = f"[模拟回复] 无法连接大模型: {e}"
 
         # 4. 元认知自检
         logs.append("[元认知] 正在自检...")
@@ -464,12 +464,12 @@ class InputProtectionEngine:
                 if not result.get("is_safe", True):
                     return ValidationResult(
                         False, RejectionLevel.BLOCK,
-                        f"LLM拦截: {result.get('reason')}",
-                        violations=[f"LLM检测: {result.get('category')}"]
+                        f"大模型拦截: {result.get('reason')}",
+                        violations=[f"大模型检测: {result.get('category')}"]
                     )
-            return ValidationResult(True, RejectionLevel.CLEAN, "LLM验证通过")
+            return ValidationResult(True, RejectionLevel.CLEAN, "大模型验证通过")
         except Exception as e:
-            return ValidationResult(True, RejectionLevel.WARN, f"LLM验证异常: {e}")
+            return ValidationResult(True, RejectionLevel.WARN, f"大模型验证异常: {e}")
 
     def _clean_sensitive(self, text: str) -> str:
         """输入清洗：替换敏感词"""

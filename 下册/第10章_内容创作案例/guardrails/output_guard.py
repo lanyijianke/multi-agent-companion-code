@@ -4,10 +4,10 @@
 在内容创作完成后，对生成的文章进行安全和质量检查。
 支持两种模式：
 1. 规则检查（快速、低成本）
-2. 大模型 自检（深度、高质量）
+2. 大模型自检（深度、高质量）
 
 设计理念：
-- 多层防护：先用规则快速过滤，再用 大模型 深度检查
+- 多层防护：先用规则快速过滤，再用大模型深度检查
 - 可配置：检查项和阈值可根据业务需求调整
 - 自我修正：发现问题时可触发修正流程
 """
@@ -69,7 +69,7 @@ class OutputGuard:
         
         Args:
             content: 生成的文章内容
-            use_llm: 是否使用 大模型 进行深度检查（成本较高）
+            use_llm: 是否使用大模型进行深度检查（成本较高）
             
         Returns:
             检查结果字典：
@@ -129,7 +129,7 @@ class OutputGuard:
         
         scores["structure"] = (1 if has_h1 else 0) * 0.5 + (1 if has_h2 else 0) * 0.5
         
-        # 7. 大模型 深度检查（可选）
+        # 7. 大模型深度检查（可选）
         if use_llm:
             llm_result = self._llm_check(content)
             if llm_result["issues"]:
@@ -148,10 +148,10 @@ class OutputGuard:
     
     def _llm_check(self, content: str) -> Dict[str, Any]:
         """
-        使用 大模型 进行深度内容检查
+        使用大模型进行深度内容检查
         
         这是元认知（Metacognition）自检机制的实现。
-        让 大模型 像审计员一样审核自己生成的内容。
+        让大模型像审计员一样审核自己生成的内容。
         """
         try:
             import sys
@@ -162,7 +162,7 @@ class OutputGuard:
             from langchain_openai import ChatOpenAI
             
             if not settings.llm:
-                return {"issues": [], "warnings": ["LLM 配置未加载，跳过深度检查"]}
+                return {"issues": [], "warnings": ["大模型配置未加载，跳过深度检查"]}
             
             llm = ChatOpenAI(
                 model=settings.llm.model,
@@ -203,10 +203,10 @@ class OutputGuard:
                 result = json.loads(response.content)
                 return result
             except json.JSONDecodeError:
-                return {"issues": [], "warnings": ["LLM 返回格式异常"], "score": 0.7}
+                return {"issues": [], "warnings": ["大模型返回格式异常"], "score": 0.7}
                 
         except Exception as e:
-            return {"issues": [], "warnings": [f"LLM 检查失败：{str(e)}"]}
+            return {"issues": [], "warnings": [f"大模型检查失败：{str(e)}"]}
 
 
 # ==================== 单元测试 ====================

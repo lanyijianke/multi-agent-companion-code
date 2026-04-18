@@ -65,7 +65,7 @@ pip install -r requirements.txt
 
 ### 2. 配置密钥
 
-在本项目根目录下创建一个 `.env` 文件，填入你的 LLM 密钥（主要支持 OpenAI 协议）：
+在本项目根目录下创建一个 `.env` 文件，填入你的大模型密钥（主要支持 OpenAI 协议）：
 
 ```text
 OPENAI_API_KEY=sk-xxxx

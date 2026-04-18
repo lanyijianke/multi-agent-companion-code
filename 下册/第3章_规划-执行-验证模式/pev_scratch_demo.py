@@ -167,7 +167,7 @@ def check_exact_char_count(task: str, result: str, original_request: str = "") -
     检查结果中提取的诗句是否恰好为指定字数。
 
     从 task 或 original_request 中解析目标字数（如"7个字"），从 result 中提取诗句文本，
-    验证字数是否精确匹配。这个函数做的是 LLM 容易犯错的事——数数。
+    验证字数是否精确匹配。这个函数做的是大模型容易犯错的事——数数。
     """
     # 在步骤描述和原始请求中搜索字数约束
     search_text = task + original_request
@@ -477,16 +477,16 @@ class Verifier:
     """
     结构化验收验证者智能体
 
-    核心改进：从"单一 LLM 判断"升级为"验收标准逐项检查"。
+    核心改进：从"单一大模型判断"升级为"验收标准逐项检查"。
 
     验证流程：
     1. 逐项执行程序化检查（PROGRAMMATIC）——快速、确定性、零成本
-    2. 如果程序化检查全部通过，再用 LLM 做主观判断
+    2. 如果程序化检查全部通过，再用大模型做主观判断
     3. 汇总所有检查结果，生成结构化报告
 
     这种分层设计有三个好处：
-    - 程序化检查零成本、零延迟，能捕获 LLM 容易遗漏的硬约束
-    - LLM 只需评估它擅长的主观维度（语义合理性、内容质量）
+    - 程序化检查零成本、零延迟，能捕获大模型容易遗漏的硬约束
+    - 大模型只需评估它擅长的主观维度（语义合理性、内容质量）
     - 结构化报告让重规划者能精准定位问题
     """
 
@@ -519,7 +519,7 @@ class Verifier:
         根据任务内容自动选择适用的验收标准。
 
         当前使用简单关键词匹配来检测任务类型。
-        更智能的策略（如 LLM 驱动的动态标准选择）将在后续章节讨论。
+        更智能的策略（如大模型驱动的动态标准选择）将在后续章节讨论。
         """
         criteria = []
 
@@ -532,7 +532,7 @@ class Verifier:
         if any(kw in task for kw in ["数据库", "写入", "保存", "记录"]):
             criteria.append(self.CRITERIA_LIBRARY["db_persistence"])
 
-        # 始终包含 LLM 质量判断
+        # 始终包含大模型质量判断
         criteria.append(self.CRITERIA_LIBRARY["llm_quality"])
 
         return criteria
@@ -540,7 +540,7 @@ class Verifier:
     async def verify(self, task: str, result: str,
                      original_request: str = "") -> Dict[str, str]:
         """
-        两阶段验证：程序化检查 + LLM 判断
+        两阶段验证：程序化检查 + 大模型判断
 
         Returns:
             dict: {'status': 'pass'/'fail', 'reason': str, 'criteria_results': list}
@@ -571,7 +571,7 @@ class Verifier:
                 print(f"      ✗ 未通过: {detail[:60]}")
                 all_programmatic_passed = False
 
-        # === 阶段二：LLM 主观判断（仅当程序化检查全部通过时） ===
+        # === 阶段二：大模型主观判断（仅当程序化检查全部通过时） ===
         llm_passed = True
         llm_reason = ""
 
@@ -580,7 +580,7 @@ class Verifier:
                 c for c in criteria if c.check_method == CheckMethod.LLM_JUDGE
             ]
             if llm_criteria:
-                print(f"    [LLM 判断] {llm_criteria[0].name}...")
+                print(f"    [大模型判断] {llm_criteria[0].name}...")
                 llm_passed, llm_reason = await self._llm_judge(
                     task, result, original_request
                 )
@@ -591,8 +591,8 @@ class Verifier:
                     "detail": llm_reason
                 })
         else:
-            # 程序化检查已失败，跳过 LLM 调用（节省成本）
-            llm_reason = "程序化验收未通过，跳过 LLM 判断"
+            # 程序化检查已失败，跳过大模型调用（节省成本）
+            llm_reason = "程序化验收未通过，跳过大模型判断"
 
         # === 汇总报告 ===
         overall_passed = all_programmatic_passed and llm_passed
@@ -614,7 +614,7 @@ class Verifier:
 
     async def _llm_judge(self, task: str, result: str,
                          original_request: str) -> Tuple[bool, str]:
-        """LLM 主观判断——只评估语义合理性，硬约束已由程序化检查覆盖"""
+        """大模型主观判断——只评估语义合理性，硬约束已由程序化检查覆盖"""
         prompt = f"""请从语义合理性角度评估以下执行结果。
 
 整体任务目标：{original_request}
@@ -638,7 +638,7 @@ class Verifier:
         # 使用 json_utils 提取 JSON（比手动 find/rfind 更健壮）
         parsed = json_utils.extract_json_from_text(response)
         if parsed is None:
-            return False, "无法从 LLM 响应中提取 JSON"
+            return False, "无法从大模型响应中提取 JSON"
 
         # 验证必需字段存在
         if not json_utils.validate_json_structure(parsed, ["status", "reason"]):

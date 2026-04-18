@@ -376,7 +376,7 @@ class AdvancedChecker:
             )
 
         # ---------------------------------------------------------
-        # Step 2: LLM Style & Logic Scan (大模型深度审计)
+        # Step 2: 大模型风格与逻辑扫描（深度审计）
         # ---------------------------------------------------------
         prompt = f"""
         待审计内容："{content}"
@@ -395,7 +395,7 @@ class AdvancedChecker:
         }}
         """
         
-        # 模拟 LLM 响应 (为了演示收敛，这里我们模拟一个稍微顽固的 Maker 和挑剔的 Checker)
+        # 模拟大模型响应（为了演示收敛，这里我们模拟一个稍微顽固的 Maker 和挑剔的 Checker）
         # 实际代码应调用 self.client.call_model
         # 这里为了演示方便，我们简化处理，假设它总是通过，除非在 Scenario 中特别指定
         # 为了不破坏原有逻辑，还是保留 call_model，但增加 mock 逻辑以防 model client 不可用

@@ -30,7 +30,7 @@ class BaseModelClient:
 
     def __init__(
         self,
-        provider: str = "volc_engine", api_key: Optional[str] = None,
+        provider: str = "vectorengine", api_key: Optional[str] = None,
         base_url: Optional[str] = None,
         model: Optional[str] = None,
         temperature: float = 0.0,
@@ -43,7 +43,7 @@ class BaseModelClient:
         初始化通用客户端
 
         Args:
-            provider: 模型服务商 ('volc_engine', 'openai', 'azure', etc.)
+            provider: 模型服务商 ('vectorengine', 'volc_engine', 'openai', etc.)
             api_key: API密钥
             base_url: API基础URL
             model: 模型名称
@@ -454,12 +454,12 @@ class OpenAIClient(BaseModelClient):
 # 全局客户端实例（延迟初始化）
 _client = None
 
-def get_client(provider: str = "volc_engine", **kwargs) -> BaseModelClient:
+def get_client(provider: str = "vectorengine", **kwargs) -> BaseModelClient:
     """
     获取或创建全局客户端实例
 
     Args:
-        provider: 模型服务商 ('siliconflow', 'volc_engine', 'openai', 'vectorengine', etc.)
+        provider: 模型服务商 ('vectorengine', 'siliconflow', 'volc_engine', 'openai', etc.)
         **kwargs: 客户端初始化参数
 
     Returns:
@@ -482,7 +482,7 @@ def get_client(provider: str = "volc_engine", **kwargs) -> BaseModelClient:
 def call_model(
     prompt: str,
     system_prompt: Optional[str] = None,
-    provider: str = "volc_engine",    model: Optional[str] = None,
+    provider: str = "vectorengine",    model: Optional[str] = None,
     temperature: float = 0.0,
     max_tokens: Optional[int] = None,
     stream: bool = False,
@@ -496,7 +496,7 @@ def call_model(
     Args:
         prompt: 用户提示词
         system_prompt: 系统提示词
-        provider: 模型服务商 ('volc_engine', 'openai', 'azure', etc.)
+        provider: 模型服务商 ('vectorengine', 'volc_engine', 'openai', etc.)
         model: 模型名称
         temperature: 温度参数
         max_tokens: 最大token数
@@ -562,7 +562,7 @@ def get_supported_providers() -> List[str]:
     return ["siliconflow", "volc_engine", "openai", "vectorengine"]
 
 
-def get_available_models(provider: str = "volc_engine") -> Dict[str, Any]:
+def get_available_models(provider: str = "vectorengine") -> Dict[str, Any]:
     """获取指定服务商的可用模型配置
 
     Args:
@@ -575,7 +575,7 @@ def get_available_models(provider: str = "volc_engine") -> Dict[str, Any]:
     return EnvironmentManager.get_model_config(provider)
 
 
-def create_client(provider: str = "volc_engine", **kwargs) -> BaseModelClient:
+def create_client(provider: str = "vectorengine", **kwargs) -> BaseModelClient:
     """
     创建指定服务商的客户端实例
 
@@ -605,5 +605,4 @@ def create_client(provider: str = "volc_engine", **kwargs) -> BaseModelClient:
         return OpenAIClient(**kwargs)
     else:
         raise ValueError(f"不支持的服务商: {provider}. 支持的提供商: {get_supported_providers()}")
-
 

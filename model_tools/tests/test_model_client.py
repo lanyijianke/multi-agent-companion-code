@@ -16,6 +16,7 @@ from model_tools import (
     VolcEngineClient,
     OpenAIClient,
     call_model,
+    get_client,
     create_client,
     get_supported_providers,
     get_available_models
@@ -26,6 +27,21 @@ from model_tools import (
 VOLC_ENGINE_MODEL = "doubao-seed-2-0-mini-260215"
 VOLC_ENGINE_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3"
 VOLC_ENGINE_API_KEY = "cf4546fe-9200-4bef-8f1f-776d744ea784"
+
+# 配置文件中 vectorengine 的默认值
+VECTORENGINE_MODEL = "gpt-5.4"
+VECTORENGINE_BASE_URL = "https://api.vectorengine.ai/v1"
+
+
+@pytest.fixture(autouse=True)
+def reset_global_client():
+    """避免全局客户端缓存污染测试结果"""
+    from model_tools import model_client
+
+    original = model_client._client
+    model_client._client = None
+    yield
+    model_client._client = original
 
 
 class TestBaseModelClient:
@@ -225,8 +241,8 @@ class TestVectorEngineClient:
         """测试VectorEngine默认值设置"""
         client = OpenAIClient(provider="vectorengine", api_key="test_key")
         assert client.provider == "vectorengine"
-        assert client.model == "gemini-3-flash-preview"
-        assert client.base_url == "https://api.vectorengine.ai/v1"
+        assert client.model == VECTORENGINE_MODEL
+        assert client.base_url == VECTORENGINE_BASE_URL
 
     @patch('openai.OpenAI')
     def test_init_custom_values(self, mock_openai):
@@ -350,12 +366,25 @@ class TestConvenienceFunctions:
     """测试便捷函数"""
 
     @patch('model_tools.model_client.OpenAIClient')
+    def test_get_client_default_provider(self, mock_client_class):
+        """测试 get_client 默认使用 vectorengine"""
+        mock_client = Mock()
+        mock_client.provider = "vectorengine"
+        mock_client.model = VECTORENGINE_MODEL
+        mock_client_class.return_value = mock_client
+
+        client = get_client()
+
+        assert client.provider == "vectorengine"
+        mock_client_class.assert_called_once()
+
+    @patch('model_tools.model_client.OpenAIClient')
     def test_call_model_default_provider(self, mock_client_class):
-        """测试便捷调用函数使用默认provider"""
+        """测试便捷调用函数默认使用 vectorengine"""
         mock_client = Mock()
         mock_client.call_model.return_value = "响应内容"
         mock_client.provider = "vectorengine"
-        mock_client.model = "gemini-3-flash-preview"
+        mock_client.model = VECTORENGINE_MODEL
         mock_client_class.return_value = mock_client
 
         response = call_model("测试")
@@ -379,7 +408,7 @@ class TestConvenienceFunctions:
         mock_client = Mock()
         mock_client.call_model.return_value = "VectorEngine响应内容"
         mock_client.provider = "vectorengine"
-        mock_client.model = "gemini-3-flash-preview"
+        mock_client.model = VECTORENGINE_MODEL
         mock_client_class.return_value = mock_client
 
         response = call_model("测试", provider="vectorengine")

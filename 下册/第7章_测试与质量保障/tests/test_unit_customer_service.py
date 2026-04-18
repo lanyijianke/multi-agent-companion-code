@@ -3,7 +3,7 @@
 """
 第7章 测试与质量保障 - 客服系统单元测试
 
-单元测试聚焦于单个智能体的确定性逻辑，使用 Mock LLM，毫秒级完成。
+单元测试聚焦于单个智能体的确定性逻辑，使用 Mock 大模型，毫秒级完成。
 与集成测试的区别：单元测试 Mock 掉所有外部依赖（包括其他智能体），
 只验证被测智能体自身的业务逻辑。
 
@@ -42,7 +42,7 @@ class TestOrderManagementAgentPeerQuery(unittest.TestCase):
     """测试订单智能体的对等查询接口。
 
     handle_peer_query 是智能体间通信的"内部 API"，返回纯结构化数据，
-    不经过 LLM，完全确定性。这是最基础也最重要的单元测试目标。
+    不经过大模型，完全确定性。这是最基础也最重要的单元测试目标。
     """
 
     def setUp(self):
@@ -96,8 +96,8 @@ class TestOrderManagementAgentPeerQuery(unittest.TestCase):
 class TestOrderManagementAgentProcess(unittest.TestCase):
     """测试订单智能体面向用户的 process 方法。
 
-    process 方法会调用 LLM 生成自然语言回复，
-    单元测试中 Mock 掉 LLM，只验证业务逻辑部分。
+    process 方法会调用大模型生成自然语言回复，
+    单元测试中 Mock 掉大模型，只验证业务逻辑部分。
     """
 
     def setUp(self):
@@ -145,7 +145,7 @@ class TestReturnManagementAgent(unittest.TestCase):
     """测试退货智能体的业务规则判断。
 
     退货智能体的核心逻辑是"程序化"的：先通过跨智能体查询获取订单信息，
-    然后用代码（不是 LLM）判断是否允许退货。这部分逻辑完全确定性，
+    然后用代码（不是大模型）判断是否允许退货。这部分逻辑完全确定性，
     是单元测试的重点。
     """
 

@@ -10,6 +10,7 @@
 import pytest
 import sys
 import os
+import platform
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -24,32 +25,38 @@ class TestResourceGetSystemLogs:
         result = get_system_logs()
         assert isinstance(result, str)
 
-    def test_contains_log_levels(self):
-        """日志中应包含 [INFO] 和 [WARN] 级别标记"""
+    def test_contains_content(self):
+        """日志资源应返回非空文本"""
         result = get_system_logs()
-        assert "[INFO]" in result
-        assert "[WARN]" in result
+        assert result.strip()
 
-    def test_contains_a2a_reference(self):
-        """日志中应包含 A2A 智能体连接信息"""
+    def test_not_error_response(self):
+        """在当前环境可读日志时，不应返回错误提示"""
         result = get_system_logs()
-        assert "A2A" in result
+        assert "错误：" not in result
 
     def test_multiline_output(self):
         """日志应包含多行内容"""
         result = get_system_logs()
         assert "\n" in result
 
+    def test_not_mock_log_data(self):
+        """日志资源应返回真实系统日志，而不是教学模拟文本"""
+        result = get_system_logs()
+        assert "[模拟日志]" not in result
+
 
 # ===================== 工具测试：execute_command =====================
 
 class TestExecuteCommand:
     def test_safe_command(self):
-        """安全命令（无危险字符）应正常执行并包含执行结果"""
-        result = execute_command("echo hello")
-        # mcp_fastmcp_demo.py 返回中文："已执行: {command}\n结果: 成功"
-        assert "已执行" in result
-        assert "成功" in result
+        """安全命令应返回真实命令输出"""
+        if platform.system() == "Windows":
+            result = execute_command("cd")
+        else:
+            result = execute_command("pwd")
+            assert os.getcwd() in result
+        assert "退出码" in result
 
     def test_dangerous_semicolon_blocked(self):
         """分号（;）在安全模式下应被拦截"""
@@ -71,6 +78,7 @@ class TestExecuteCommand:
         """关闭安全模式（safe_mode=False）时，危险字符不再被拦截"""
         result = execute_command("echo test; echo test2", safe_mode=False)
         assert "已执行" in result
+        assert "退出码" in result
 
     def test_default_safe_mode_is_true(self):
         """默认安全模式应为 True（危险命令被拦截）"""

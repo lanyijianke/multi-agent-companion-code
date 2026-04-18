@@ -58,7 +58,7 @@ def main():
 
     # 注入环境变量
     # OPENAI_API_KEY: promptfoo 的 openai:chat: provider 读取此变量
-    # OPENAI_BASE_URL: 让所有 openai:chat: 调用走火山引擎端点（包括 llm-rubric 评分）
+    # OPENAI_BASE_URL: 让所有 openai:chat: 调用走火山引擎端点（包括 llm-rubric 大模型评分）
     env = os.environ.copy()
     env["OPENAI_API_KEY"] = api_key
     if base_url:

@@ -126,7 +126,7 @@ def interactive_demo():
     print("核心机制：DetailLevel → VerbosityConfig → prompt_suffix\n")
 
     if not validate_config() and not validate_config("openai"):
-        print("错误：LLM API 不可用，请检查 model_configs.json 中的配置")
+        print("错误：大模型 API 不可用，请检查 model_configs.json 中的配置")
         return
 
     resolver = DepthPreferenceResolver()
@@ -177,7 +177,7 @@ def main():
 
     if args.query:
         if not validate_config() and not validate_config("openai"):
-            print("错误：LLM API 不可用")
+            print("错误：大模型 API 不可用")
             return
 
         resolver = DepthPreferenceResolver()

@@ -65,7 +65,7 @@ async def run(questions: list[str]):
     # 一次连接，复用同一个 MCP 服务器处理所有问题
     async with Client(server_path) as client:
 
-        # 动态发现服务器上注册的所有工具，转为 LLM 的 function calling 格式
+        # 动态发现服务器上注册的所有工具，转为大模型的 function calling 格式
         tools = await client.list_tools()
         llm_tools = [
             {

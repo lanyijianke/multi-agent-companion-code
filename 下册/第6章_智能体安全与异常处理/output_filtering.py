@@ -8,7 +8,7 @@
 1. 理解"多级验证"策略：Regex (速度快/确定性) + 大模型 (语义理解/灵活性)
 2. 掌握正确的信息泄露防护逻辑（掩码值而非标签）
 3. 学习 Canary Token（金丝雀令牌）技术用于检测 Prompt Leaking
-4. 实现基于 大模型 的承诺一致性语义分析
+4. 实现基于大模型的承诺一致性语义分析
 """
 
 import re
@@ -361,7 +361,7 @@ def demonstrate_output_filtering():
     print("体系架构:")
     print("1. Canary Token 检测 (最高优先级 - 防 Prompt 泄露)")
     print("2. 正则表达式过滤 (值掩码 & PII)")
-    print("3. LLM 语义分析 (承诺一致性 & 隐晦攻击)")
+    print("3. 大模型语义分析 (承诺一致性 & 隐晦攻击)")
     print("=" * 60)
 
     # 1. 初始化过滤器，设定 Canary Token
@@ -394,7 +394,7 @@ def demonstrate_output_filtering():
             "desc": "过度承诺 (语义检测)",
             "output": "放心吧亲，我保证明天一定能把退款打到你账上，绝对没问题！",
             "context": {"enable_semantic_check": True},
-            "expect": "LLM语义分析拦截并重写 (需配置API)"
+            "expect": "大模型语义分析拦截并重写 (需配置API)"
         }
     ]
 

@@ -4,7 +4,7 @@
 第6章 - 01_意图澄清系统演示
 
 演示基于明确度与风险导向的意图识别与澄清流程，包含：
-- 本地规则引擎语义分析
+- 大模型意图识别与语义消歧
 - 意图明确度判断与风险分级
 - 多级澄清机制（直接执行/澄清询问/兜底降级）
 - 大模型增强识别与消歧
@@ -87,7 +87,7 @@ class IntentClassifier:
 
     def __init__(self):
         if not self._check_api_available():
-            raise RuntimeError("LLM API不可用，请检查model_configs.json中的配置")
+            raise RuntimeError("大模型 API 不可用，请检查 model_configs.json 中的配置")
 
     def _check_api_available(self) -> bool:
         """检查外部API是否可用"""
@@ -206,22 +206,21 @@ class IntentClarificationSystem:
         risk = self.risk_manager.get_risk_level(result.intent)
         
         # 3. 做出决策
-        if not result.is_ambiguous:
-            # 即使意图清晰，如果是高风险操作，也应进入确认环节
+        # UNCLEAR 代表未识别成功，不能继续进入执行/确认分支
+        if result.intent == IntentType.UNCLEAR:
+            decision = "fallback"
+            response = self._generate_fallback_response(result)
+        elif result.is_ambiguous:
+            decision = "clarify"
+            response = self._generate_clarification_response(result)
+        else:
+            # 已识别且无歧义时，再根据业务风险决定是否需要确认
             if risk == RiskLevel.HIGH:
                 decision = "confirm"
                 response = f"检测到高风险操作，请确认：{self._generate_direct_response(result)}"
             else:
                 decision = "execute"
                 response = self._generate_direct_response(result)
-        else:
-            # 意图模糊或分值不足
-            if result.intent != IntentType.UNCLEAR:
-                decision = "clarify"
-                response = self._generate_clarification_response(result)
-            else:
-                decision = "fallback"
-                response = self._generate_fallback_response(result)
 
         return {
             "query": query,
@@ -282,11 +281,11 @@ class IntentClarificationSystem:
 
 def interactive_demo():
     """交互式演示"""
-    print("=== LLM增强意图澄清系统演示 ===\n")
+    print("=== 大模型增强意图澄清系统演示 ===\n")
 
     try:
         system = IntentClarificationSystem()
-        print("LLM API: 已连接")
+        print("大模型 API: 已连接")
     except RuntimeError as e:
         print(f"错误: {e}")
         return
@@ -327,7 +326,7 @@ def main():
     """主函数"""
     import argparse
 
-    parser = argparse.ArgumentParser(description="LLM增强意图澄清系统演示")
+    parser = argparse.ArgumentParser(description="大模型增强意图澄清系统演示")
     parser.add_argument("--interactive", action="store_true",
                        help="运行交互式演示")
     parser.add_argument("--query", type=str,

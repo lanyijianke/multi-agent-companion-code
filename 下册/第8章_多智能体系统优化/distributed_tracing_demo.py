@@ -5,7 +5,7 @@
 
 【教学定位】
 本示例展示如何使用 Arize Phoenix 对多智能体协作进行全链路观测。
-Phoenix 基于 OpenInference 语义规范，天然支持 AGENT、TOOL、CHAIN 等 LLM 专用 span 类型，
+Phoenix 基于 OpenInference 语义规范，天然支持 AGENT、TOOL、CHAIN 等大模型专用 span 类型，
 比通用分布式追踪框架更能贴合智能体系统的诊断需求。
 
 【核心技术】
@@ -13,7 +13,7 @@ Phoenix 基于 OpenInference 语义规范，天然支持 AGENT、TOOL、CHAIN �
 2. @tracer.tool 装饰器：将外部工具调用自动标记为 TOOL span
 3. openinference_span_kind="agent"：创建 AGENT 类型的 span
 4. span.set_input / span.set_output：记录智能体的输入与输出
-5. LLM 调用：通过 model_tools 接入大模型，在 span 中记录模型名和响应
+5. 大模型调用：通过 model_tools 接入大模型，在 span 中记录模型名和响应
 
 【运行方式】
 1. 先启动 Phoenix 服务器（另开终端）：
@@ -104,12 +104,12 @@ class TracedAgent:
     def process(self, input_data: str) -> str:
         # openinference_span_kind="agent" 将这个 span 标记为 AGENT 类型。
         # OpenInference 语义规范定义了四种核心 span 类型：
-        #   - AGENT: 代表一个智能体的完整执行过程（包含思考、工具调用、LLM 调用等）
+        #   - AGENT: 代表一个智能体的完整执行过程（包含思考、工具调用、大模型调用等）
         #   - CHAIN: 代表一组连续的处理步骤，像一个流水线
         #   - TOOL:  代表一次外部工具/API 调用（数据库、搜索引擎等）
         #   - LLM:   代表一次大模型的推理调用
         # Phoenix UI 会根据这些类型使用不同的图标和颜色来区分展示，
-        # 在 span 树中一眼就能看出哪些是智能体、哪些是工具调用、哪些是 LLM 调用。
+        # 在 span 树中一眼就能看出哪些是智能体、哪些是工具调用、哪些是大模型调用。
         with tracer.start_as_current_span(
             f"{self.name}.Task",
             openinference_span_kind="agent",
@@ -121,7 +121,7 @@ class TracedAgent:
             return result
 
     def _call_llm(self, prompt: str) -> str:
-        """调用真实 LLM 模型，并创建 LLM span 展示 Phoenix 的追踪能力。"""
+        """调用真实大模型，并创建 LLM span 展示 Phoenix 的追踪能力。"""
 
         if not HAS_MODEL_TOOLS:
             raise ImportError(
@@ -159,7 +159,7 @@ class ReceptionAgent(TracedAgent):
     """接待智能体：解析用户意图并分配任务"""
 
     def _execute(self, input_data: str) -> str:
-        # 使用 _call_llm 模拟 LLM 调用——Phoenix UI 中可以看到
+        # 使用 _call_llm 模拟大模型调用——Phoenix UI 中可以看到
         # AGENT span 下嵌套的 LLM span，以及 token 用量等属性
         llm_result = self._call_llm(f"请解析用户意图: {input_data}")
         return f"{llm_result} -> 需要查询订单、库存和物流"

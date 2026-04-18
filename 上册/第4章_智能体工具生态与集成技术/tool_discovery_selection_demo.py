@@ -8,11 +8,25 @@
 作者：多智能体开发实战书籍
 """
 
+import os
+import sys
 from typing import Dict, List, Any, Optional
 from collections import defaultdict, Counter
 import json
 import re
 import math
+from pathlib import Path
+
+
+# 允许从章节目录直接运行脚本时也能导入 companion_code 下的共享模块
+_COMPANION_CODE_ROOT = Path(__file__).resolve().parents[2]
+if str(_COMPANION_CODE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_COMPANION_CODE_ROOT))
+
+_DEFAULT_MODEL_CONFIG = _COMPANION_CODE_ROOT / "model_configs.json"
+if "MODEL_CONFIG_FILE" not in os.environ and _DEFAULT_MODEL_CONFIG.exists():
+    os.environ["MODEL_CONFIG_FILE"] = str(_DEFAULT_MODEL_CONFIG)
+
 from model_tools.model_client import get_client, call_model
 from model_tools.real_tools import get_weather
 
@@ -181,7 +195,7 @@ class KeywordBasedToolDiscovery:
     关键词工具发现器
 
     为每个工具构建字符级关键词索引，支持中文文本的模糊搜索。
-    使用 TF-IDF 思路为关键词打分，实现相关性排序。
+    使用关键词命中次数进行轻量排序，适合演示和小规模工具集。
     """
 
     def __init__(self):
@@ -240,7 +254,7 @@ class ContextAwareToolSelector:
     上下文感知工具选择器
 
     根据用户输入的意图、实体、关键词等上下文信息，
-    结合工具的使用场景进行智能选择。支持用户行为适应和个性化推荐。
+    结合工具的使用场景进行智能选择，并单独提供基于历史的推荐接口。
     """
 
     def __init__(self, client=None):
@@ -420,7 +434,7 @@ class ToolSelector:
 
     def __init__(self, client=None):
         """初始化工具选择器"""
-        self.client = client or get_client(provider="volc_engine")  # 大模型客户端（标准工具调用需要火山引擎支持）
+        self.client = client or get_client()  # 大模型客户端，默认 provider 由全局配置决定
 
     @staticmethod
     def _build_tool_schema(tool: Any) -> Dict[str, Any]:
@@ -450,7 +464,12 @@ class ToolSelector:
             }
         }
 
-    def react_select_tools(self, user_input: str, available_tools: List[Any]) -> Dict[str, Any]:
+    def react_select_tools(
+        self,
+        user_input: str,
+        available_tools: List[Any],
+        system_prompt: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """
         工具调用循环
 
@@ -471,6 +490,7 @@ class ToolSelector:
             try:
                 response = self.client.call_model(
                     prompt="",
+                    system_prompt=system_prompt,
                     conversation_history=conversation,
                     tools=tools,
                     tool_choice="auto",
@@ -581,30 +601,24 @@ class ToolSelector:
                 return f"计算结果: {result}"
             except Exception:
                 return f"计算表达式无效: {expression}"
-        elif tool_name == "search_info":
-            query = args.get("query", "")
-            prompt = f"请搜索并提供关于'{query}'的相关信息。请提供详细、有用的信息。"
-        else:
-            prompt = f"未知工具: {tool_name}"
+        return f"未知工具: {tool_name}"
 
-        # 天气以外的工具仍使用大模型生成结果
-        try:
-            response = self.client.call_model(
-                prompt=prompt,
-                temperature=0.1,
-                max_tokens=500
-            )
-            return response
-        except Exception as e:
-            return f"工具执行失败: {str(e)}"
-
-    def select_tools(self, user_input: str, available_tools: List[Any]) -> Dict[str, Any]:
+    def select_tools(
+        self,
+        user_input: str,
+        available_tools: List[Any],
+        system_prompt: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """
         工具选择主入口
 
         使用标准 API 工具调用，让大模型在推理过程中自主决定工具选择和执行顺序。
         """
-        result = self.react_select_tools(user_input, available_tools)
+        result = self.react_select_tools(
+            user_input,
+            available_tools,
+            system_prompt=system_prompt,
+        )
         result["explanation"] = "基于标准API工具调用的动态工具选择"
         return result
 
@@ -617,6 +631,53 @@ class MockTool:
         self.name = name
         self.description = description
         self.parameters = parameters or {}
+
+
+CALCULATE_DEMO_SYSTEM_PROMPT = (
+    "你正在演示标准 API 工具调用。"
+    "遇到明确的算术计算请求时，不要直接口算，请优先调用 calculate 工具，"
+    "再基于工具返回结果组织最终回答。"
+)
+
+
+def get_demo_cases() -> List[Dict[str, Optional[str]]]:
+    """返回演示问题及其可选的示例级提示"""
+    return [
+        {
+            "question": "今天北京天气怎么样？",
+            "system_prompt": None,
+        },
+        {
+            "question": "帮我计算一下15加27等于多少",
+            "system_prompt": CALCULATE_DEMO_SYSTEM_PROMPT,
+        },
+    ]
+
+
+def get_demo_tools() -> List["MockTool"]:
+    """返回用于第4章演示的真实工具列表"""
+    return [
+        MockTool(
+            name="get_weather",
+            description="获取指定城市的天气信息",
+            parameters={
+                "city": {
+                    "type": "string",
+                    "description": "要查询天气的城市名称"
+                }
+            }
+        ),
+        MockTool(
+            name="calculate",
+            description="执行数学计算。遇到四则运算或明确算术请求时，应优先调用该工具，不要直接心算。",
+            parameters={
+                "expression": {
+                    "type": "string",
+                    "description": "数学表达式"
+                }
+            }
+        )
+    ]
 
 
 def demo_react_tool_selection():
@@ -639,54 +700,24 @@ def demo_react_tool_selection():
         print(f"❌ 工具选择器初始化失败: {e}")
         return
 
-    # 定义可用工具
-    available_tools = [
-        MockTool(
-            name="get_weather",
-            description="获取指定城市的天气信息",
-            parameters={
-                "city": {
-                    "type": "string",
-                    "description": "要查询天气的城市名称"
-                }
-            }
-        ),
-        MockTool(
-            name="search_info",
-            description="搜索相关信息",
-            parameters={
-                "query": {
-                    "type": "string",
-                    "description": "搜索关键词"
-                }
-            }
-        ),
-        MockTool(
-            name="calculate",
-            description="执行数学计算",
-            parameters={
-                "expression": {
-                    "type": "string",
-                    "description": "数学表达式"
-                }
-            }
-        )
-    ]
+    available_tools = get_demo_tools()
 
-    # 测试问题（减少数量以快速诊断）
-    test_questions = [
-        "今天北京天气怎么样？",
-        "帮我计算一下15加27等于多少"
-    ]
+    demo_cases = get_demo_cases()
 
-    for i, question in enumerate(test_questions, 1):
+    for i, case in enumerate(demo_cases, 1):
+        question = case["question"]
+        system_prompt = case["system_prompt"]
         print(f"\n📝 测试问题 {i}: {question}")
         print("-" * 40)
 
         try:
             print("🤖 正在调用工具...")
             # 使用ReAct模式选择工具
-            result = selector.select_tools(question, available_tools)
+            result = selector.select_tools(
+                question,
+                available_tools,
+                system_prompt=system_prompt,
+            )
 
             if "error" in result:
                 print(f"  错误: {result['error']}")

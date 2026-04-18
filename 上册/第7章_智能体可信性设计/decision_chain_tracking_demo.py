@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-第7章 智能体可解释性与透明度设计
+第7章 智能体可信性设计
 示例1: 决策链追踪系统
 
 演示多智能体系统中的决策过程追踪：
@@ -13,21 +13,29 @@
 
 import sys
 import os
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Tuple
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 import json
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+COMPANION_CODE_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "../.."))
+DEFAULT_MODEL_CONFIG_FILE = os.path.join(COMPANION_CODE_ROOT, "model_configs.json")
+
+if not os.environ.get("MODEL_CONFIG_FILE"):
+    os.environ["MODEL_CONFIG_FILE"] = DEFAULT_MODEL_CONFIG_FILE
+
 # 添加上级目录到路径以导入model_tools
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
-from model_tools import VolcEngineClient as ModelClient, EnvironmentManager as EnvManager, validate_config, call_model
+sys.path.insert(0, COMPANION_CODE_ROOT)
+from model_tools import validate_config, call_model
 
 
 class DecisionType(Enum):
     """决策类型"""
     TASK_DECOMPOSITION = "任务分解"
     AGENT_ASSIGNMENT = "智能体分配"
+    TASK_EXECUTION = "任务执行"
     RESULT_SYNTHESIS = "结果综合"
     CONFLICT_RESOLUTION = "冲突解决"
 
@@ -172,24 +180,16 @@ class DecisionTracker:
 class MultiAgentSystem:
     """多智能体系统示例"""
     
-    def __init__(self, use_llm: bool = False):
+    def __init__(self, use_llm: bool = True):
+        if not use_llm:
+            raise ValueError("第7章决策链示例必须使用真实大模型，不支持本地模拟模式。")
+
+        if not validate_config():
+            raise RuntimeError("未检测到可用的大模型配置，无法运行第7章决策链示例。")
+
         self.tracker = DecisionTracker()
-        self.use_llm = use_llm
-        self.model_client = None
-        
-        if use_llm:
-            try:
-                env_manager = EnvManager()
-                config = env_manager.get_model_config()
-                self.model_client = ModelClient(
-                    api_key=config['api_key'],
-                    base_url=config['base_url'],
-                    model=config['model']
-                )
-                print("✓ 已启用LLM增强解释")
-            except Exception as e:
-                print(f"⚠ LLM初始化失败，使用本地模式: {e}")
-                self.use_llm = False
+        self.use_llm = True
+        print("✓ 已启用大模型增强解释")
     
     def distill_reasoning(self, raw_reasoning: str) -> str:
         """
@@ -200,12 +200,12 @@ class MultiAgentSystem:
         试探性思考和冗余信息，直接展示给用户或审计员是不负责任的。
         
         参数:
-            raw_reasoning: 模拟的原始推理文本（如 o1/R1 的内部思维链）
+            raw_reasoning: 原始推理文本（如模型返回的 reasoning 草稿）
         返回:
             str: 提炼后的审计摘要
         """
-        if not self.use_llm or not raw_reasoning:
-            return raw_reasoning[:100] + "..." if len(raw_reasoning) > 100 else raw_reasoning
+        if not raw_reasoning:
+            return ""
         
         distill_prompt = f"""你是一个审计摘要分析师。以下是智能体的原始推理草稿，
 可能包含自我纠错、试探性思考和冗余信息。
@@ -217,22 +217,21 @@ class MultiAgentSystem:
 {raw_reasoning}
 """
         try:
-            return call_model(distill_prompt, temperature=0.3, max_tokens=150)
+            return call_model(
+                prompt=distill_prompt,
+                temperature=0.3,
+                max_tokens=150,
+            )
         except Exception as e:
-            print(f"⚠ 推理蒸馏失败: {e}")
-            return raw_reasoning[:100] + "..."
+            raise RuntimeError(f"推理蒸馏失败: {e}") from e
     
     def process_user_request(self, request: str):
         """
-        处理用户请求的完整流程 (真实模型驱动)
+        处理用户请求的完整流程
         """
         print(f"\n{'='*60}")
         print(f"用户请求: {request}")
         print(f"{'='*60}\n")
-        
-        if not self.use_llm:
-            print("⚠ 未启用LLM，无法执行真实决策链。请配置API Key以运行真实演示。")
-            return
 
         # 步骤1: 协调者分解任务
         subtasks = self._llm_decompose_task(request)
@@ -246,18 +245,8 @@ class MultiAgentSystem:
         )
         print(f"✓ [{step1_id}] 任务协调者: 已分解为 {len(subtasks)} 个子任务")
 
-        # 步骤2: 分配智能体 (简单逻辑：根据任务关键词分配)
-        assignments = {}
-        for task in subtasks:
-            if "收集" in task or "获取" in task:
-                assignments[task] = "数据采集智能体"
-            elif "分析" in task:
-                assignments[task] = "分析智能体"
-            elif "报告" in task or "生成" in task:
-                assignments[task] = "文档智能体"
-            else:
-                assignments[task] = "通用智能体"
-        
+        # 步骤2: 分配智能体
+        assignments = self._llm_assign_agents(request, subtasks)
         step2_id = self.tracker.record_decision(
             agent_name="任务协调者",
             decision_type=DecisionType.AGENT_ASSIGNMENT,
@@ -279,11 +268,11 @@ class MultiAgentSystem:
 
             step_id = self.tracker.record_decision(
                 agent_name=agent_name,
-                decision_type=DecisionType.TASK_DECOMPOSITION, # 这里的类型稍微有点复用，实际是执行
+                decision_type=DecisionType.TASK_EXECUTION,
                 input_data={"task": task},
-                output_data={"result": result[:100] + "..."}, # 截断显示
+                output_data={"result": self._truncate_result(result)},
                 reasoning=task_reasoning,
-                confidence=0.85, # 简化处理，实际可由模型评估
+                confidence=0.85,
                 dependencies=[step2_id]
             )
             execution_results[task] = result
@@ -296,7 +285,7 @@ class MultiAgentSystem:
             agent_name="任务协调者",
             decision_type=DecisionType.RESULT_SYNTHESIS,
             input_data={"subtask_results": list(execution_results.keys())},
-            output_data={"final_summary": final_report[:100] + "..."},
+            output_data={"final_summary": self._truncate_result(final_report)},
             reasoning="汇总所有子任务的执行结果，生成最终回复",
             confidence=0.9,
             dependencies=last_step_ids
@@ -304,24 +293,56 @@ class MultiAgentSystem:
         print(f"✓ [{step_final_id}] 任务协调者: 结果综合完成")
 
         # 生成自然语言解释（含推理蒸馏演示）
-        if self.model_client:
-            self._generate_llm_explanation(request)
-            self._demo_reasoning_distillation()
+        self._generate_llm_explanation(request)
+        self._demo_reasoning_distillation()
+
+    @staticmethod
+    def _truncate_result(result: str, limit: int = 100) -> str:
+        """截断较长的结果文本，便于摘要展示。"""
+        return result if len(result) <= limit else result[:limit] + "..."
+
+    def _llm_assign_agents(self, request: str, subtasks: List[str]) -> Dict[str, str]:
+        """使用大模型为每个子任务分配最合适的智能体。"""
+        prompt = f"""你是多智能体系统的任务分配协调者。
+用户原始请求：{request}
+子任务列表：{json.dumps(subtasks, ensure_ascii=False)}
+
+请为每个子任务分配一个最合适的智能体名称，只能从以下名称中选择：
+- 数据采集智能体
+- 分析智能体
+- 通用智能体
+
+请直接返回 JSON 对象，格式如下：
+{{
+  "子任务1": "分析智能体",
+  "子任务2": "数据采集智能体"
+}}"""
+        response = call_model(
+            prompt=prompt,
+            temperature=0.1,
+            max_tokens=300,
+        )
+        json_str = response.strip()
+        if "```json" in json_str:
+            json_str = json_str.split("```json", 1)[1].split("```", 1)[0]
+        elif "```" in json_str:
+            json_str = json_str.split("```", 1)[1].split("```", 1)[0]
+
+        assignments = json.loads(json_str)
+        if not isinstance(assignments, dict):
+            raise ValueError("智能体分配结果不是 JSON 对象")
+        return assignments
 
     def _llm_decompose_task(self, request: str) -> List[str]:
         """使用大模型分解任务"""
         prompt = f"请将该任务分解为3-5个简短的子任务步骤。只返回JSON字符串列表，如['步骤1', '步骤2']。\n任务：{request}"
-        try:
-            resp = call_model(prompt, temperature=0.1)
-            # 简单的清理和解析
-            json_str = resp.strip()
-            if "```json" in json_str:
-                json_str = json_str.split("```json")[1].split("```")[0]
-            elif "```" in json_str:
-                json_str = json_str.split("```")[1].split("```")[0]
-            return json.loads(json_str)
-        except:
-            return ["分析需求", "执行核心逻辑", "整理结果"] # 降级
+        resp = call_model(prompt=prompt, temperature=0.1)
+        json_str = resp.strip()
+        if "```json" in json_str:
+            json_str = json_str.split("```json")[1].split("```")[0]
+        elif "```" in json_str:
+            json_str = json_str.split("```")[1].split("```")[0]
+        return json.loads(json_str)
 
     def _llm_execute_task(self, agent_name: str, task: str, original_request: str) -> Tuple[str, str]:
         """使用大模型执行子任务，同时生成决策理由"""
@@ -331,7 +352,7 @@ class MultiAgentSystem:
 请按以下格式返回：
 结果：<执行结果>
 理由：<一句话说明为什么由你来执行这个子任务>"""
-        response = call_model(prompt, temperature=0.7)
+        response = call_model(prompt=prompt, temperature=0.7)
 
         # 解析结果和理由
         result = response
@@ -348,7 +369,7 @@ class MultiAgentSystem:
         """使用大模型综合结果"""
         context = "\n".join([f"任务【{k}】结果：{v}" for k, v in results.items()])
         prompt = f"请根据以下子任务执行结果，回答用户的原始请求。\n原始请求：{request}\n\n执行结果：\n{context}"
-        return call_model(prompt, temperature=0.7)
+        return call_model(prompt=prompt, temperature=0.7)
     
     def _generate_llm_explanation(self, request: str):
         """使用大模型生成自然语言的决策解释"""
@@ -380,11 +401,11 @@ class MultiAgentSystem:
             print(f"{'='*60}\n")
             
         except Exception as e:
-            print(f"⚠ LLM解释生成失败: {e}")
+            raise RuntimeError(f"大模型解释生成失败: {e}") from e
     
     def _demo_reasoning_distillation(self):
         """演示推理蒸馏的效果"""
-        # 模拟一段冗长的原始推理（类似 o1/R1 的内部思考）
+        # 示例原始推理草稿（用于展示蒸馏效果）
         raw_reasoning = """嗯，用户要销售数据分析报告...先看看有哪些数据...
 等等，销售数据可能在不同系统里？应该先问清楚是哪个月份的...
 算了，题目说了"过去一个月"，那就假设是上个月吧。
@@ -397,7 +418,7 @@ class MultiAgentSystem:
         print(f"\n{'='*60}")
         print("推理蒸馏演示")
         print(f"{'='*60}")
-        print("\n【原始推理草稿】(模拟 Raw Reasoning Tokens):")
+        print("\n【原始推理草稿】:")
         print(raw_reasoning)
         
         distilled = self.distill_reasoning(raw_reasoning)
@@ -407,13 +428,13 @@ class MultiAgentSystem:
         print(f"\n{'='*60}\n")
 
 
-def demo_basic_tracking():
-    """演示基础的决策追踪"""
+def demo_real_llm_tracking():
+    """演示真实大模型驱动的决策追踪"""
     print("\n" + "="*60)
-    print("演示1: 基础决策追踪（本地模式）")
+    print("演示1: 真实大模型决策追踪")
     print("="*60)
     
-    system = MultiAgentSystem(use_llm=False)
+    system = MultiAgentSystem(use_llm=True)
     system.process_user_request("分析过去一个月的销售数据并生成报告")
     
     # 显示决策链摘要
@@ -426,45 +447,12 @@ def demo_basic_tracking():
     system.tracker.export_to_json("decision_chain_demo.json")
 
 
-def demo_llm_enhanced_tracking():
-    """演示大模型增强的决策追踪"""
-    print("\n" + "="*60)
-    print("演示2: LLM增强决策追踪")
-    print("="*60)
-    
-    try:
-        system = MultiAgentSystem(use_llm=True)
-        system.process_user_request("分析过去一个月的销售数据并生成报告")
-        
-        # 显示决策链摘要
-        print(system.tracker.get_chain_summary())
-        
-    except Exception as e:
-        print(f"⚠ LLM模式运行失败: {e}")
-        print("提示: 请确保已配置环境变量 OPENAI_API_KEY 和 OPENAI_BASE_URL")
-
-
 def main():
     """主函数"""
-    print("第7章 智能体可解释性与透明度设计")
+    print("第7章 智能体可信性设计")
     print("=" * 60)
     
-    # 演示1: 基础追踪
-    demo_basic_tracking()
-    
-    # 演示2: 大模型增强（可选）
-    print("\n\n是否尝试LLM增强模式? (需要配置API密钥)")
-    print("如果已配置，将自动运行...")
-    
-    try:
-        env_manager = EnvManager()
-        config = env_manager.get_model_config()
-        if config['api_key']:
-            demo_llm_enhanced_tracking()
-        else:
-            print("⚠ 未检测到API密钥，跳过LLM增强演示")
-    except:
-        print("⚠ 跳过LLM增强演示")
+    demo_real_llm_tracking()
     
     print("\n" + "="*60)
     print("演示完成！")

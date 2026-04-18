@@ -48,7 +48,7 @@ class SpecialistAgent:
         self.io_delay = io_delay  # 模拟外部 IO 延迟（秒）
 
     async def run(self, input_data: str) -> str:
-        """执行任务：IO 等待 + LLM 推理"""
+        """执行任务：IO 等待 + 大模型推理"""
         if not HAS_MODEL_TOOLS:
             raise RuntimeError("未检测到 model_tools，无法调用大模型。")
 
@@ -153,7 +153,7 @@ async def run_optimized_workflow(query: str):
 
     # 第二阶段：三个专家并行执行
     # 这三个智能体都只需要 intent_result，互不依赖，可以同时发起。
-    # IO 等待（数据库、API 调用）和 LLM 推理都会在并行中被重叠，
+    # IO 等待（数据库、API 调用）和大模型推理都会在并行中被重叠，
     # 总耗时 = max(订单, 物流, 库存) 而非 sum(订单, 物流, 库存)。
     print(f"  [System] 启动并行调度: 订单查询 + 物流追踪 + 库存核对...")
     # 【避坑指南】

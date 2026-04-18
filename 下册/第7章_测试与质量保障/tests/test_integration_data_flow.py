@@ -13,7 +13,7 @@ CI（持续集成）的核心不是"跑所有测试"，而是验证"集成之后
 - 数据是否完整传递（collaboration 字段、共享数据库一致性）
 - 协作失败时能否优雅降级
 
-所有测试使用 Mock LLM，不调用真实 API，毫秒级完成，适合在 CI 中频繁运行。
+所有测试使用 Mock 大模型，不调用真实 API，毫秒级完成，适合在 CI 中频繁运行。
 """
 
 import unittest
@@ -38,26 +38,26 @@ from 下册.第7章_测试与质量保障.customer_service_system import (  # no
 )
 
 # =============================================================================
-# 测试辅助：创建带 Mock LLM 的系统
+# 测试辅助：创建带 Mock 大模型的系统
 # =============================================================================
 
 
 def create_system_with_mock_llm(mock_intent="return_request"):
-    """创建完整的客服系统，所有智能体使用 Mock LLM。
+    """创建完整的客服系统，所有智能体使用 Mock 大模型。
 
     与真实系统（CustomerServiceSystem）的区别：
-    - 真实系统使用真实 LLM 做意图识别和回复生成
-    - 这里所有 LLM 调用都被 Mock，返回预定义的响应
+    - 真实系统使用真实大模型做意图识别和回复生成
+    - 这里所有大模型调用都被 Mock，返回预定义的响应
 
-    mock_intent: 接待智能体的 Mock LLM 返回的意图字符串
+    mock_intent: 接待智能体的 Mock 大模型返回的意图字符串
     """
     shared_db = MockDatabase()
     shared_approval = MockApprovalSystem()
     mock_llm = Mock()
-    # 子智能体的 LLM 默认返回空 JSON 对象（路由测试不关心子智能体回复内容）
+    # 子智能体的大模型默认返回空 JSON 对象（路由测试不关心子智能体回复内容）
     mock_llm.call_model.return_value = "{}"
 
-    # 创建接待智能体（Mock LLM 返回预定义意图）
+    # 创建接待智能体（Mock 大模型返回预定义意图）
     mock_reception_llm = Mock()
     mock_reception_llm.call_model.return_value = mock_intent
     reception_agent = ReceptionAgent(config={}, llm_client=mock_reception_llm)
@@ -107,7 +107,7 @@ class TestRoutingIntegration(unittest.TestCase):
     单元测试只验证"ReceptionAgent 能识别意图"，但不验证"识别完之后
     有没有正确分发"。集成测试验证的是整条路由链路。
 
-    通过依赖注入 Mock LLM 到 ReceptionAgent，返回预定义意图，
+    通过依赖注入 Mock 大模型到 ReceptionAgent，返回预定义意图，
     验证路由分发是否正确。
     """
 
@@ -155,7 +155,7 @@ class TestCrossAgentDataFlow(unittest.TestCase):
     这是 CI 中最有价值的测试类型。单元测试只验证单个智能体的逻辑，
     但无法发现"退货智能体忘记注册订单智能体为 peer"这类集成问题。
 
-    这些测试用真实的智能体对象（不是 Mock），但 Mock 掉 LLM，
+    这些测试用真实的智能体对象（不是 Mock），但 Mock 掉大模型，
     所以能验证真实的跨智能体调用链路。
     """
 
@@ -169,7 +169,7 @@ class TestCrossAgentDataFlow(unittest.TestCase):
         return_agent = components["return"]
         mock_llm = components["mock_llm"]
 
-        # Mock LLM 返回结构化 JSON（模拟真实 LLM 的输出格式）
+        # Mock 大模型返回结构化 JSON（模拟真实大模型的输出格式）
         mock_llm.call_model.return_value = json.dumps(
             {
                 "order_id": "12345",
@@ -213,7 +213,7 @@ class TestCrossAgentDataFlow(unittest.TestCase):
         self.assertIn("collaboration", result)
         self.assertEqual(result["collaboration"]["query_result"]["status"], "待发货")
 
-        # 基于查询结果，退货被程序化地拒绝了（不是 LLM 拒绝的）
+        # 基于查询结果，退货被程序化地拒绝了（不是大模型拒绝的）
         self.assertIn("error", result)
         self.assertIn("不支持退货", result["error"])
 
@@ -329,7 +329,7 @@ class TestDataIntegrity(unittest.TestCase):
     def test_collaboration_field_populated_correctly(self):
         """collaboration 字段应完整记录跨智能体调用的元数据。
 
-        这个字段是测试的"确定性锚点"——LLM 的输出不可预测，
+        这个字段是测试的"确定性锚点"——大模型的输出不可预测，
         但 collaboration 字段是程序化附加的，完全确定性。
         """
         components = create_system_with_mock_llm()
