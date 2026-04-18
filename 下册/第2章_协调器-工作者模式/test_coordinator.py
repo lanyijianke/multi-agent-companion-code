@@ -107,8 +107,8 @@ class TestOrchestrationResult:
         assert "2 完成" in summary
         assert "1 失败" in summary
 
-    def test_summary_with_replan_history(self):
-        """测试含重规划信息的摘要"""
+    def test_summary_with_feedback_history(self):
+        """测试含反馈动作信息的摘要"""
         result = OrchestrationResult(request="测试")
         result.sub_tasks = [
             SubTask(id="1", worker_type="collector", content="t1", status=TaskStatus.COMPLETED),
@@ -119,7 +119,7 @@ class TestOrchestrationResult:
         result.replan_history = [{"round": 1, "trigger": "任务失败"}]
 
         summary = result.summary()
-        assert "重规划: 1 轮" in summary
+        assert "反馈动作: 1 次" in summary
 
     def test_summary_without_replan(self):
         """测试无重规划时摘要不包含重规划信息"""

@@ -6,10 +6,10 @@
 本示例展示了生产级协调器-工作者设计模式的核心实现。
 包含：
 1. 结构化数据模型
-2. 动态工作者选择
+2. 工作者选择与派发
 3. 状态追踪与监控
 4. 错误处理与重试
-5. Map-Reduce 并行执行
+5. Map-Reduce 风格的调度执行
 6. 质量检查与重规划（监控与反馈闭环）
 7. MCP 工具调用 - 工作者可调用外部工具获取真实数据
 """
@@ -84,7 +84,7 @@ class OrchestrationResult(BaseModel):
         completed = sum(1 for t in self.sub_tasks if t.status == TaskStatus.COMPLETED)
         failed = sum(1 for t in self.sub_tasks if t.status in (TaskStatus.FAILED, TaskStatus.NEEDS_REPLAN))
         duration = f" | 耗时: {self.duration_seconds:.2f}秒" if self.duration_seconds else ""
-        replan_info = f" | 重规划: {len(self.replan_history)} 轮" if self.replan_history else ""
+        replan_info = f" | 反馈动作: {len(self.replan_history)} 次" if self.replan_history else ""
         return f"任务执行{'成功' if self.success else '失败'} | 子任务: {completed} 完成, {failed} 失败{replan_info}{duration}"
 
 
@@ -100,7 +100,11 @@ class Worker:
         self.tool_manager = MCPClientWrapper() if use_tools else None
 
     async def execute(self, task: str) -> str:
-        """执行分配的子任务，基于 ReAct 推理行动循环支持多轮工具调用"""
+        """执行分配的子任务，基于 ReAct 推理行动循环支持多轮工具调用
+
+        注意：当前模型调用与工具调用仍是同步接口。这里虽然使用 async
+        作为统一调度接口，但执行过程中依然会阻塞事件循环。
+        """
         print(f"  [工作者 {self.name}] 正在处理: {task[:50]}...")
 
         system_prompt = f"你是一个专业的{self.specialty}。你的专长是：{self.capability}。请根据你的专业知识，高质量地完成以下任务。"
@@ -178,6 +182,7 @@ class Orchestrator:
     def __init__(self, max_retries: int = 2, max_replans: int = 1):
         self.client = create_client(provider="volc_engine")
         self.max_retries = max_retries
+        # 整个运行过程中允许触发的调整/替代动作总数上限
         self.max_replans = max_replans
 
         self.workers: Dict[str, Worker] = {
@@ -257,7 +262,7 @@ class Orchestrator:
             return []
 
     def select_worker(self, sub_task: SubTask) -> Optional[Worker]:
-        """动态工作者选择"""
+        """根据子任务指定的 worker_type 选择对应工作者"""
         worker = self.workers.get(sub_task.worker_type)
         if worker:
             sub_task.assigned_worker = worker.name
@@ -470,14 +475,15 @@ class Orchestrator:
         """
         动态处理单个已完成的子任务。
 
-        这是动态协调模式的核心：每当一个子任务完成（无论成功或失败），
-        协调器立即对其进行质量检查，并根据结果决定是否需要调整或重规划。
+        这是动态协调模式的核心分流点：
+        - 已完成任务（COMPLETED）: 先做质量检查，再决定是否调整
+        - 失败或需重规划任务（FAILED / NEEDS_REPLAN）: 直接尝试生成替代任务
 
         参数:
             sub_task: 刚完成的子任务
             all_sub_tasks: 所有子任务的列表（包括新生成的替代任务）
             user_request: 原始用户请求（重规划时需要）
-            total_replan_actions: 当前已执行的重规划/调整次数
+            total_replan_actions: 当前已执行的调整/替代动作总数
 
         返回:
             None -- 任务已接受，无需进一步操作
@@ -503,7 +509,7 @@ class Orchestrator:
                 return None
 
         elif sub_task.status in (TaskStatus.FAILED, TaskStatus.NEEDS_REPLAN):
-            # 失败任务立即重规划
+            # FAILED / NEEDS_REPLAN 任务立即尝试生成替代方案
             if total_replan_actions < self.max_replans:
                 completed = [t for t in all_sub_tasks if t.status == TaskStatus.COMPLETED]
                 new_tasks = await self.replan_failed_tasks(
@@ -521,8 +527,12 @@ class Orchestrator:
     async def run(self, user_request: str) -> OrchestrationResult:
         """执行完整的协调流程：Plan → Map（动态监控）→ [Replan] → Reduce
 
-        与批量模式的区别：协调器在每个子任务完成时立即进行质量检查，
-        而非等待所有任务完成后才统一检查。这样可以更早发现问题并采取行动。
+        与批量模式的区别：协调器在每个子任务完成时立即根据其终态做处理。
+        已完成任务进入质量检查分支；失败/需重规划任务进入替代方案分支。
+        这样可以更早发现问题并采取行动，而不是等所有任务结束后再统一处理。
+
+        注意：当前 Worker 内部仍包含同步阻塞调用，因此这套实现更准确地说
+        是“动态监控控制流”示例，而不是已经实现真实非阻塞并行 IO 的执行器。
         """
         result = OrchestrationResult(request=user_request)
         result.started_at = datetime.now()
@@ -542,7 +552,7 @@ class Orchestrator:
 
         # 2. Map + Monitor（动态监控模式）
         # 使用 asyncio.wait(FIRST_COMPLETED) 实现流式监控：
-        # 每当一个子任务完成，协调器立即对其进行质量检查或重规划，
+        # 每当一个子任务完成，协调器立即根据终态做质量检查或重规划，
         # 而不是等所有任务都完成后才统一处理。
         print("\n[协调器] 开始动态执行子任务（实时监控模式）...")
 
@@ -563,7 +573,7 @@ class Orchestrator:
 
                 print(f"\n  [动态监控] 任务 {sub_task.id} 完成，状态: {sub_task.status.value}")
 
-                # 立即处理：质量检查 / 重规划
+                # 立即处理：根据终态进入质量检查或重规划分支
                 task_to_redo = await self._handle_completed_task(
                     sub_task, sub_tasks, user_request, total_replan_actions
                 )
@@ -592,7 +602,7 @@ class Orchestrator:
         completed, needs_attention = self._partition_tasks(sub_tasks)
         print(f"\n[协调器] 执行完成: {len(completed)} 成功, {len(needs_attention)} 失败")
         if result.replan_history:
-            print(f"[协调器] 共经历 {len(result.replan_history)} 轮重规划")
+            print(f"[协调器] 共触发 {len(result.replan_history)} 次反馈动作")
 
         if needs_attention:
             for t in needs_attention:

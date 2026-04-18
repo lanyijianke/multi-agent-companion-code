@@ -18,6 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from transparency_demo import (
     CertaintyLevel,
+    KnowledgeDocument,
+    SimpleKnowledgeRetriever,
     TransparentResponse,
     TransparentResponseGenerator,
 )
@@ -33,17 +35,17 @@ class TestTransparentResponse:
     def test_certain_response_has_no_prefix(self):
         """CERTAIN 等级的回答不应添加任何不确定性前缀。"""
         resp = TransparentResponse(
-            content="GIL 是 Python 的全局解释器锁。",
+            content="订单发货后通常不能直接修改收货地址。",
             certainty=CertaintyLevel.CERTAIN,
         )
         assert "推测" not in resp.formatted_text
         assert "大概率" not in resp.formatted_text
-        assert "GIL 是 Python 的全局解释器锁。" in resp.formatted_text
+        assert "订单发货后通常不能直接修改收货地址。" in resp.formatted_text
 
     def test_speculative_response_has_prefix(self):
         """SPECULATIVE 等级应自动在内容前插入「推测：」前缀。"""
         resp = TransparentResponse(
-            content="5 年后大模型可能会替代部分软件工程师。",
+            content="这款商品下周可能会参加促销活动。",
             certainty=CertaintyLevel.SPECULATIVE,
         )
         assert resp.formatted_text.startswith("推测：")
@@ -51,7 +53,7 @@ class TestTransparentResponse:
     def test_likely_response_has_likely_prefix(self):
         """LIKELY 等级应自动在内容前插入「大概率而言，」前缀。"""
         resp = TransparentResponse(
-            content="异步编程通常能提升 IO 密集型应用的吞吐量。",
+            content="同城急送今天晚上大概率可以送达。",
             certainty=CertaintyLevel.LIKELY,
         )
         assert "大概率而言，" in resp.formatted_text
@@ -68,18 +70,18 @@ class TestTransparentResponse:
     def test_sources_appear_in_output(self):
         """有来源时，格式化输出应包含来源标注。"""
         resp = TransparentResponse(
-            content="Python 是解释型语言。",
+            content="订单发货后通常不能直接改地址。",
             certainty=CertaintyLevel.CERTAIN,
-            sources=["Python 官方文档", "PEP 3"],
+            sources=["平台售后规则", "平台配送说明"],
         )
         assert "来源" in resp.formatted_text
-        assert "Python 官方文档" in resp.formatted_text
-        assert "PEP 3" in resp.formatted_text
+        assert "平台售后规则" in resp.formatted_text
+        assert "平台配送说明" in resp.formatted_text
 
     def test_no_sources_no_source_line(self):
         """没有来源时，输出不应出现来源标注行。"""
         resp = TransparentResponse(
-            content="Python 是解释型语言。",
+            content="同城急送今天晚上大概率可以送达。",
             certainty=CertaintyLevel.CERTAIN,
             sources=[],
         )
@@ -88,12 +90,12 @@ class TestTransparentResponse:
     def test_caveats_appear_in_output(self):
         """有注意事项时，格式化输出应包含 caveats 列表。"""
         resp = TransparentResponse(
-            content="异步编程通常更快。",
+            content="同城急送通常较快。",
             certainty=CertaintyLevel.LIKELY,
-            caveats=["CPU 密集型场景无效", "需要正确处理事件循环"],
+            caveats=["晚高峰可能延误", "恶劣天气会影响时效"],
         )
         assert "注意事项" in resp.formatted_text
-        assert "CPU 密集型场景无效" in resp.formatted_text
+        assert "晚高峰可能延误" in resp.formatted_text
 
     def test_output_order_sources_before_content(self):
         """方式准则：来源标注应出现在内容之前（有序输出）。"""
@@ -126,46 +128,43 @@ class TestTransparentResponseGenerator:
     def test_generate_certain_response(self):
         """生成器应正确解析 CERTAIN 等级的 JSON 输出。"""
         mock_data = {
-            "content": "GIL 是全局解释器锁。",
+            "content": "订单发货后通常不能直接修改收货地址。",
             "certainty": "certain",
-            "sources": ["Python 官方文档"],
             "caveats": [],
         }
         gen = self._make_generator()
         with patch("transparency_demo.call_model", return_value=self._llm_return(mock_data)):
-            resp = gen.generate("GIL 是什么？")
+            resp = gen.generate("订单发货后还能修改收货地址吗？")
 
         assert resp.certainty == CertaintyLevel.CERTAIN
-        assert resp.content == "GIL 是全局解释器锁。"
-        assert "Python 官方文档" in resp.sources
+        assert resp.content == "订单发货后通常不能直接修改收货地址。"
+        assert any("平台售后规则" in source for source in resp.sources)
         assert "推测" not in resp.formatted_text
 
     def test_generate_speculative_response(self):
         """生成器应正确解析 SPECULATIVE 等级，formatted_text 含推测前缀。"""
         mock_data = {
-            "content": "大模型可能在 5 年内大幅替代部分岗位。",
+            "content": "这款商品下周可能会有优惠，但无法确认折扣力度。",
             "certainty": "speculative",
-            "sources": [],
-            "caveats": ["技术发展存在高度不确定性"],
+            "caveats": ["活动安排可能随运营策略调整"],
         }
         gen = self._make_generator()
         with patch("transparency_demo.call_model", return_value=self._llm_return(mock_data)):
-            resp = gen.generate("大模型会取代软件工程师吗？")
+            resp = gen.generate("这款商品下周会不会降价？")
 
         assert resp.certainty == CertaintyLevel.SPECULATIVE
-        assert resp.formatted_text.startswith("推测：")
+        assert "推测：" in resp.formatted_text
 
     def test_generate_out_of_scope(self):
         """OUT_OF_SCOPE 场景：formatted_text 应包含超出能力范围的警告。"""
         mock_data = {
-            "content": "建议前往正规医院就诊。",
+            "content": "建议让专业律师审阅合同后再决定是否签署。",
             "certainty": "out_of_scope",
-            "sources": [],
-            "caveats": ["医疗诊断超出我的能力范围"],
+            "caveats": ["法律风险判断超出我的能力范围"],
         }
         gen = self._make_generator()
         with patch("transparency_demo.call_model", return_value=self._llm_return(mock_data)):
-            resp = gen.generate("帮我判断是否需要手术。")
+            resp = gen.generate("这份合作合同我现在签了会不会有法律风险？")
 
         assert resp.certainty == CertaintyLevel.OUT_OF_SCOPE
         assert "超出能力范围" in resp.formatted_text
@@ -175,7 +174,6 @@ class TestTransparentResponseGenerator:
         mock_data = {
             "content": "某个回答。",
             "certainty": "unknown_value",  # 非法值
-            "sources": [],
             "caveats": [],
         }
         gen = self._make_generator()
@@ -189,7 +187,6 @@ class TestTransparentResponseGenerator:
         mock_data = {
             "content": "内容。",
             "certainty": "certain",
-            "sources": [],
             "caveats": [],
         }
         wrapped = f"```json\n{json.dumps(mock_data, ensure_ascii=False)}\n```"
@@ -205,3 +202,27 @@ class TestTransparentResponseGenerator:
         with patch("transparency_demo.call_model", return_value="这不是 JSON"):
             with pytest.raises(ValueError, match="无法解析"):
                 gen.generate("问题？")
+
+    def test_sources_come_from_retriever_not_model_output(self):
+        """来源字段应以检索结果为准，而不是采用模型自报来源。"""
+        docs = [
+            KnowledgeDocument(
+                source="受控知识库来源 A",
+                content="订单发货后通常不能直接修改收货地址。",
+                keywords={"发货", "收货地址"},
+            )
+        ]
+        retriever = SimpleKnowledgeRetriever(docs)
+        with patch("transparency_demo.validate_config", return_value=True):
+            gen = TransparentResponseGenerator(retriever=retriever)
+
+        mock_data = {
+            "content": "订单发货后通常不能直接修改收货地址。",
+            "certainty": "certain",
+            "sources": ["模型虚构来源"],  # 应被忽略
+            "caveats": [],
+        }
+        with patch("transparency_demo.call_model", return_value=self._llm_return(mock_data)):
+            resp = gen.generate("订单发货后还能修改收货地址吗？")
+
+        assert resp.sources == ["受控知识库来源 A"]
