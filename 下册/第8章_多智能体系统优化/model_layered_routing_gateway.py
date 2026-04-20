@@ -146,7 +146,14 @@ def run_pipeline(router: RoleBasedModelRouter, query: str) -> dict:
     pipeline_result = None
     for i, (role, prompt) in enumerate(roles_sequence):
         if prompt is None:
-            prompt = f"基于以下信息生成最终回复（50字以内）：\n{pipeline_result}"
+            if role == AgentRole.ANALYSIS:
+                prompt = (
+                    "你是分析智能体。请基于以下关键信息完成结构化分析，"
+                    "提炼订单状态、库存情况和回复要点（50字以内）：\n"
+                    f"{pipeline_result}"
+                )
+            else:
+                prompt = f"基于以下分析结果生成最终回复（50字以内）：\n{pipeline_result}"
 
         config = router.get_model_for_role(role)
         layer = router.force_layer or router.ROLE_LAYER_MAP[role]

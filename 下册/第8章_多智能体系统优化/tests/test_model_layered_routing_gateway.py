@@ -16,7 +16,7 @@ import os
 # 添加上级目录到Python路径
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-from model_layered_routing_gateway import AgentRole, RoleBasedModelRouter
+from model_layered_routing_gateway import AgentRole, RoleBasedModelRouter, run_pipeline
 
 
 class TestAgentRole:
@@ -134,6 +134,19 @@ class TestRoleBasedModelRouter:
         report = self.router.get_report()
         assert report["gateway"]["total_latency"] > 0
         assert report["gateway"]["call_count"] == 1
+
+    def test_run_pipeline_uses_distinct_analysis_and_generation_prompts(self):
+        """分析阶段和生成阶段应使用不同类型的提示词，避免角色实验失真"""
+        router = RoleBasedModelRouter()
+        with patch("model_layered_routing_gateway.call_model",
+                   side_effect=["意图结果", "分析结果", "最终回复"]) as mock_call:
+            result = run_pipeline(router, "测试查询")
+
+        assert "error" not in result
+        prompts = [call.kwargs["prompt"] for call in mock_call.call_args_list]
+        assert len(prompts) == 3
+        assert "分析" in prompts[1]
+        assert "最终回复" in prompts[2]
 
 
 if __name__ == "__main__":

@@ -78,12 +78,8 @@ class ContextPassingOptimizer:
 
     def estimate_tokens(self, text: str) -> int:
         """使用 tiktoken (CL100K) 计算 token 数"""
-        try:
-            enc = tiktoken.get_encoding("cl100k_base")
-            return max(1, len(enc.encode(text)))
-        except Exception:
-            # tiktoken 不可用时按经验值回退：中文约 0.5 token/字符
-            return max(1, int(len(text) * 0.5))
+        enc = tiktoken.get_encoding("cl100k_base")
+        return max(1, len(enc.encode(text)))
 
     def _record(self, agent_name: str, prompt_tokens: int, is_extraction: bool = False):
         """记录一次智能体调用的 token 消耗"""

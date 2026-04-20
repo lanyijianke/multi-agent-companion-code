@@ -132,8 +132,6 @@ class TracedAgent:
         config = env_manager.get_model_config()
         model_name = config.get("model", "unknown")
 
-        response = call_model(prompt, max_tokens=100)
-
         # 手动创建 LLM span（保持教学可控性，而非依赖 auto_instrument）
         with tracer.start_as_current_span("llm_call") as span:
             span.set_attribute("openinference.span.kind", "LLM")
@@ -143,6 +141,7 @@ class TracedAgent:
                 json.dumps({"temperature": 0.0, "max_tokens": 100}),
             )
             span.set_input(value=prompt)
+            response = call_model(prompt, max_tokens=100)
             span.set_output(value=response)
             # token 用量近似估算
             span.set_attribute("llm.token_count.prompt", len(prompt) // 4)

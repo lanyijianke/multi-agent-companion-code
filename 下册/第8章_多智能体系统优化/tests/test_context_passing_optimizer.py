@@ -14,6 +14,8 @@ from unittest.mock import patch, MagicMock, AsyncMock
 import sys
 import os
 import inspect
+import importlib
+import types
 
 # 添加上级目录到 Python 路径
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -44,6 +46,43 @@ class TestAgentNode:
         agent = AgentNode("信息采集智能体", "information")
         assert agent.name == "信息采集智能体"
         assert agent.role == "information"
+
+
+class TestModuleImport:
+    """测试模块导入行为"""
+
+    def test_module_imports_without_tiktoken(self):
+        """缺少 tiktoken 时模块应直接导入失败，明确暴露缺失依赖"""
+        module_name = "context_passing_optimizer"
+        original_module = sys.modules.pop(module_name, None)
+        original_tiktoken = sys.modules.pop("tiktoken", None)
+
+        mock_model_tools = types.ModuleType("model_tools")
+        mock_model_tools.call_model = MagicMock(return_value="模拟模型响应")
+
+        try:
+            with patch.dict(sys.modules, {
+                "model_tools": mock_model_tools,
+                "tiktoken": None,
+            }):
+                with pytest.raises(ModuleNotFoundError):
+                    importlib.import_module(module_name)
+        finally:
+            sys.modules.pop(module_name, None)
+            if original_module is not None:
+                sys.modules[module_name] = original_module
+            if original_tiktoken is not None:
+                sys.modules["tiktoken"] = original_tiktoken
+
+    def test_requirements_include_tiktoken(self):
+        """requirements.txt 应声明 tiktoken，避免读者按依赖安装后运行失败"""
+        requirements_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))),
+            "requirements.txt",
+        )
+        with open(requirements_path, encoding="utf-8") as f:
+            requirements = f.read()
+        assert "tiktoken" in requirements
 
 
 class TestContextPassingOptimizer:
@@ -209,4 +248,3 @@ for cls in [TestContextPassingOptimizer, TestIntegrationScenarios]:
         method = cls.__dict__[name]
         if _is_coroutine(method):
             setattr(cls, name, lambda self, m=method: _run_async(m(self)))
-

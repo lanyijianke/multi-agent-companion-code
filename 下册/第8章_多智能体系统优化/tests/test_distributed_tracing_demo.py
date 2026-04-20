@@ -386,6 +386,32 @@ class TestCallLLM:
         # completion token 数应大于 0
         assert set_attr_calls["llm.token_count.completion"] > 0
 
+    def test_call_llm_wraps_model_call_inside_span(self, fresh_dtm):
+        """真实模型调用应发生在 LLM span 上下文内部，才能记录真实耗时"""
+        agent = fresh_dtm.TracedAgent("LLM测试")
+        tracer = fresh_dtm.tracer
+        span_active = {"value": False}
+        mock_span = MagicMock()
+
+        class SpanContext:
+            def __enter__(self_inner):
+                span_active["value"] = True
+                return mock_span
+
+            def __exit__(self_inner, exc_type, exc, tb):
+                span_active["value"] = False
+                return False
+
+        def fake_call_model(*args, **kwargs):
+            assert span_active["value"] is True
+            return "测试模型响应"
+
+        with patch.object(tracer, "start_as_current_span", return_value=SpanContext()):
+            with patch.object(fresh_dtm, "call_model", side_effect=fake_call_model):
+                result = agent._call_llm("测试 prompt")
+
+        assert result == "测试模型响应"
+
 
 # ---------- @tracer.tool 装饰器函数测试 ----------
 

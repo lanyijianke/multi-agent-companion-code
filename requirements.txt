@@ -3,6 +3,7 @@
 
 # ===== 核心AI和框架依赖 =====
 openai>=1.10.0                    # OpenAI API客户端
+tiktoken>=0.7.0                   # Token 计算（第8章上下文传递优化示例依赖）
 pyautogen>=0.10.0                 # AutoGen多智能体框架 (使用最新稳定版)
 crewai>=0.11.0                    # CrewAI多智能体框架
 langgraph>=0.0.10                 # LangGraph图结构框架
