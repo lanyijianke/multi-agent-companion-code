@@ -1,3 +1,4 @@
+import json
 import pytest
 import sys
 import os
@@ -19,7 +20,16 @@ if project_root not in sys.path:
     sys.path.append(project_root)
 
 import pev_scratch_demo
-from pev_scratch_demo import PEVRuntime, TaskState, Planner, SideEffectExecutor, Verifier
+from pev_scratch_demo import (
+    ActionRecord,
+    PEVRuntime,
+    TaskState,
+    Planner,
+    SideEffectExecutor,
+    Verifier,
+)
+from model_tools.mcp_client import MCPClientWrapper
+from model_tools import mcp_server
 
 @pytest.fixture
 def mock_client():
@@ -218,3 +228,152 @@ async def test_programmatic_check_passes_correct_char_count(mock_client):
     llm_results = [cr for cr in report["criteria_results"] if cr["method"] == "llm_judge"]
     assert len(llm_results) == 1
     assert llm_results[0]["passed"] is True
+
+
+def test_mcp_wrapper_persists_records_across_independent_tool_calls(monkeypatch, tmp_path):
+    """Test Case 6: MCP short-lived tool calls should still persist records via SQLite."""
+    db_path = tmp_path / "pev_demo.db"
+    monkeypatch.setenv("BOOK_MCP_SQLITE_PATH", str(db_path))
+
+    wrapper = MCPClientWrapper()
+
+    first = json.loads(wrapper.execute_tool("save_to_db", {"content": "测试诗句一", "tag": "测试"}))
+    second = json.loads(wrapper.execute_tool("save_to_db", {"content": "测试诗句二", "tag": "测试"}))
+    records = wrapper.get_db_records()
+
+    assert first["record_id"] == 1
+    assert second["record_id"] == 2
+    assert [record["content"] for record in records] == ["测试诗句一", "测试诗句二"]
+
+
+@pytest.mark.asyncio
+async def test_compensate_removes_persisted_record_from_sqlite(mock_client, monkeypatch, tmp_path):
+    """Test Case 7: Compensation should remove the actual persisted record, not just in-memory state."""
+    db_path = tmp_path / "pev_demo.db"
+    monkeypatch.setenv("BOOK_MCP_SQLITE_PATH", str(db_path))
+
+    save_result = mcp_server.save_to_db("待回滚诗句", "测试")
+    record_id = json.loads(save_result)["record_id"]
+
+    executor = SideEffectExecutor(mock_client)
+    record = ActionRecord(
+        step_index=0,
+        task="将诗句写入数据库",
+        result=save_result,
+        undo_logic=f"删除 record_id={record_id}",
+    )
+
+    await executor.compensate(record)
+
+    assert json.loads(mcp_server.get_db_records()) == []
+
+
+@pytest.mark.asyncio
+async def test_programmatic_db_check_fails_when_record_is_missing(mock_client, monkeypatch, tmp_path):
+    """Test Case 8: Database verification must read back the record instead of trusting success text."""
+    db_path = tmp_path / "pev_demo.db"
+    monkeypatch.setenv("BOOK_MCP_SQLITE_PATH", str(db_path))
+    mock_client.call_model.return_value = '{"status": "pass", "reason": "语义合理"}'
+
+    verifier = Verifier(mock_client)
+
+    report = await verifier.verify(
+        task="将诗句写入数据库",
+        result='{"success": true, "record_id": 999, "content": "不存在的诗句", "tag": "测试"}',
+        original_request="请在数据库记录中添加一条关于今天天气的诗句"
+    )
+
+    assert report["status"] == "fail"
+    assert "999" in report["reason"]
+
+
+def test_select_criteria_does_not_treat_plain_record_word_as_database_write(mock_client):
+    """Test Case 9: '记录天气描述' should not trigger database persistence validation."""
+    verifier = Verifier(mock_client)
+
+    criteria = verifier._select_criteria(
+        task="查询北京当前天气信息，并记录可验证的天气描述",
+        original_request="请根据天气写一句诗"
+    )
+
+    criterion_names = [criterion.name for criterion in criteria]
+    assert "数据库持久化" not in criterion_names
+
+
+def test_select_criteria_skips_char_count_for_database_write_step(mock_client):
+    """Test Case 10: A database write step mentioning '7字诗句' should not validate the executor's reply as poem content."""
+    verifier = Verifier(mock_client)
+
+    criteria = verifier._select_criteria(
+        task="将该 7 字诗句写入数据库记录，并返回新记录 ID",
+        original_request="请将一句 7 个字的诗句写入数据库"
+    )
+
+    criterion_names = [criterion.name for criterion in criteria]
+    assert "字数精确性" not in criterion_names
+    assert "数据库持久化" in criterion_names
+
+
+@pytest.mark.asyncio
+async def test_programmatic_db_check_accepts_natural_language_record_id(mock_client, monkeypatch, tmp_path):
+    """Test Case 11: Database verification should accept natural-language write results that include the record ID."""
+    db_path = tmp_path / "pev_demo.db"
+    monkeypatch.setenv("BOOK_MCP_SQLITE_PATH", str(db_path))
+    mock_client.call_model.return_value = '{"status": "pass", "reason": "语义合理"}'
+
+    saved = json.loads(mcp_server.save_to_db("晴风拂面日初长", "今天天气"))
+    verifier = Verifier(mock_client)
+
+    report = await verifier.verify(
+        task="将该 7 字诗句写入数据库记录，并返回新记录 ID",
+        result=f"已写入数据库，记录 ID 为 {saved['record_id']}。",
+        original_request="请在数据库记录中添加一条关于今天天气的诗句，要求字数正好是 7 个字"
+    )
+
+    assert report["status"] == "pass"
+
+
+@pytest.mark.asyncio
+async def test_executor_appends_real_db_write_evidence_to_result(mock_client):
+    """Test Case 12: Executor should surface real write evidence instead of leaving only vague natural-language success."""
+    save_payload = {
+        "success": True,
+        "record_id": 7,
+        "content": "京城云淡风微凉",
+        "tag": "天气诗句",
+    }
+    mock_client.call_model.side_effect = [
+        {
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                        "name": "save_to_db",
+                        "arguments": json.dumps({
+                            "content": "京城云淡风微凉",
+                            "tag": "天气诗句",
+                        }, ensure_ascii=False)
+                    },
+                }
+            ],
+        },
+        "已写入数据库。",
+    ]
+
+    executor = SideEffectExecutor(mock_client)
+    executor.tool_manager = MagicMock()
+    executor.tool_manager.get_tool_schemas.return_value = []
+    executor.tool_manager.execute_tool.return_value = json.dumps(save_payload, ensure_ascii=False)
+
+    with patch("pev_scratch_demo.get_db_record_data", return_value={
+        "id": 7,
+        "content": "京城云淡风微凉",
+        "tag": "天气诗句",
+        "created_at": "2026-04-19T00:00:00",
+    }):
+        record = await executor.act("将最终确认的 7 字诗句写入数据库记录，并验证新增记录已成功保存")
+
+    assert "record_id=7" in record.result
+    assert "京城云淡风微凉" in record.result

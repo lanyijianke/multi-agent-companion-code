@@ -82,6 +82,7 @@ class MCPClientWrapper:
         params = StdioServerParameters(
             command=sys.executable,
             args=[self.server_script],
+            env=os.environ.copy(),
         )
         async with stdio_client(params) as (read, write):
             async with ClientSession(read, write) as session:
@@ -94,6 +95,7 @@ class MCPClientWrapper:
         params = StdioServerParameters(
             command=sys.executable,
             args=[self.server_script],
+            env=os.environ.copy(),
         )
         async with stdio_client(params) as (read, write):
             async with ClientSession(read, write) as session:
@@ -141,14 +143,19 @@ class MCPClientWrapper:
             return f"工具执行失败: {str(e)}"
 
     def get_db_records(self) -> list:
-        """查看数据库中的所有记录（通过 MCP 工具调用）
-
-        注意：由于每次 MCP 调用都是独立进程，服务器内存不持久，
-        此方法仅做演示用途，返回当次进程中写入的记录。
-        """
+        """查看数据库中的所有记录（通过 MCP 工具调用）。"""
         try:
             result = self._run(self._call_tool("get_db_records", {}))
             import json
             return json.loads(result) if result else []
         except Exception:
             return []
+
+    def delete_db_record(self, record_id: int) -> dict:
+        """删除一条数据库记录并返回工具结果。"""
+        try:
+            result = self._run(self._call_tool("delete_from_db", {"record_id": record_id}))
+            import json
+            return json.loads(result) if result else {}
+        except Exception:
+            return {}

@@ -44,6 +44,7 @@ class SubTask(BaseModel):
     id: str = Field(description="唯一标识符")
     worker_type: str = Field(description="目标工作者类型")
     content: str = Field(description="任务描述")
+    depends_on: List[str] = Field(default_factory=list)
     status: TaskStatus = Field(default=TaskStatus.PENDING)
     result: Optional[str] = None
     error: Optional[str] = None
@@ -96,7 +97,7 @@ class Worker:
         self.specialty = specialty
         self.capability = capability
         self.use_tools = use_tools
-        self.client = create_client(provider="volc_engine")
+        self.client = create_client()
         self.tool_manager = MCPClientWrapper() if use_tools else None
 
     async def execute(self, task: str) -> str:
@@ -180,7 +181,7 @@ class Orchestrator:
     """协调器智能体"""
 
     def __init__(self, max_retries: int = 2, max_replans: int = 1):
-        self.client = create_client(provider="volc_engine")
+        self.client = create_client()
         self.max_retries = max_retries
         # 整个运行过程中允许触发的调整/替代动作总数上限
         self.max_replans = max_replans
@@ -249,10 +250,12 @@ class Orchestrator:
                 SubTask(
                     id=str(uuid.uuid4())[:8],
                     worker_type=t.get("worker_type", "collector"),
-                    content=t.get("content", "")
+                    content=t.get("content", ""),
+                    depends_on=t.get("depends_on", []) or []
                 )
                 for t in task_list
             ]
+            self._apply_default_dependencies(sub_tasks)
 
             print(f"[协调器] 已分解为 {len(sub_tasks)} 个子任务")
             return sub_tasks
@@ -269,8 +272,134 @@ class Orchestrator:
             print(f"  [路由] 任务 {sub_task.id} -> {worker.name}")
         return worker
 
-    async def execute_subtask(self, sub_task: SubTask) -> SubTask:
+    def _apply_default_dependencies(
+        self,
+        tasks: List[SubTask],
+        all_tasks: Optional[List[SubTask]] = None
+    ) -> None:
+        """为未显式声明依赖的任务补上章节案例的默认依赖关系"""
+        task_pool = all_tasks or tasks
+        collector_ids = [t.id for t in task_pool if t.worker_type == "collector"]
+        analyst_ids = [t.id for t in task_pool if t.worker_type == "analyst"]
+
+        for task in tasks:
+            if task.depends_on:
+                continue
+
+            if task.worker_type == "collector":
+                task.depends_on = []
+            elif task.worker_type == "analyst":
+                task.depends_on = collector_ids.copy()
+            elif task.worker_type == "writer":
+                task.depends_on = analyst_ids.copy() or collector_ids.copy()
+            else:
+                task.depends_on = []
+
+    def _build_execution_prompt(self, sub_task: SubTask, all_tasks: List[SubTask]) -> str:
+        """为存在依赖的任务拼接上游结果上下文"""
+        if not sub_task.depends_on:
+            return sub_task.content
+
+        task_lookup = {task.id: task for task in all_tasks}
+        dependency_blocks = []
+        for dep_id in sub_task.depends_on:
+            dependency = task_lookup.get(dep_id)
+            if not dependency or not dependency.result:
+                continue
+
+            source = dependency.assigned_worker or dependency.worker_type
+            dependency_blocks.append(
+                f"### {source} 的结果\n"
+                f"原任务：{dependency.content}\n"
+                f"执行结果：\n{dependency.result}"
+            )
+
+        if not dependency_blocks:
+            return sub_task.content
+
+        return (
+            f"{sub_task.content}\n\n"
+            "已完成的上游任务结果如下，请严格基于这些结果完成当前任务，不要假设未提供的数据：\n\n"
+            + "\n\n".join(dependency_blocks)
+        )
+
+    def _dependencies_completed(self, sub_task: SubTask, all_tasks: List[SubTask]) -> bool:
+        """判断一个任务的依赖是否全部完成"""
+        if not sub_task.depends_on:
+            return True
+
+        task_lookup = {task.id: task for task in all_tasks}
+        return all(
+            task_lookup.get(dep_id) is not None
+            and task_lookup[dep_id].status == TaskStatus.COMPLETED
+            for dep_id in sub_task.depends_on
+        )
+
+    def _schedule_ready_tasks(
+        self,
+        all_tasks: List[SubTask],
+        task_map: Dict[asyncio.Task, SubTask],
+    ) -> None:
+        """仅调度依赖已满足且尚未运行的任务"""
+        running_ids = {task.id for task in task_map.values()}
+
+        for sub_task in all_tasks:
+            if sub_task.id in running_ids or sub_task.status != TaskStatus.PENDING:
+                continue
+            if not self._dependencies_completed(sub_task, all_tasks):
+                continue
+
+            asyncio_task = asyncio.create_task(self.execute_with_retry(sub_task, all_tasks))
+            task_map[asyncio_task] = sub_task
+
+    def _mark_blocked_tasks(self, all_tasks: List[SubTask]) -> None:
+        """将依赖无法满足的悬空任务标记为失败，避免静默停留在 PENDING"""
+        task_lookup = {task.id: task for task in all_tasks}
+
+        for sub_task in all_tasks:
+            if sub_task.status != TaskStatus.PENDING or not sub_task.depends_on:
+                continue
+
+            unresolved = [
+                dep_id
+                for dep_id in sub_task.depends_on
+                if dep_id not in task_lookup
+                or task_lookup[dep_id].status != TaskStatus.COMPLETED
+            ]
+            if not unresolved:
+                continue
+
+            sub_task.status = TaskStatus.FAILED
+            sub_task.error = f"依赖任务未完成: {', '.join(unresolved)}"
+            sub_task.completed_at = datetime.now()
+
+    def _extract_worker_output(self, worker_result: Optional[str]) -> Optional[str]:
+        """去掉工作者名称前缀，保留最终正文"""
+        if not worker_result:
+            return worker_result
+
+        if worker_result.startswith("[") and "]:" in worker_result:
+            return worker_result.split("]:", 1)[1].strip()
+        return worker_result
+
+    def _get_writer_output(self, completed_tasks: List[SubTask]) -> Optional[str]:
+        """优先返回 writer 任务的输出，保持章节案例的流水线语义"""
+        writer_tasks = [
+            task for task in completed_tasks
+            if task.worker_type == "writer" and task.result
+        ]
+        if not writer_tasks:
+            return None
+
+        return self._extract_worker_output(writer_tasks[-1].result)
+
+    async def execute_subtask(
+        self,
+        sub_task: SubTask,
+        all_tasks: Optional[List[SubTask]] = None
+    ) -> SubTask:
         """执行单个子任务"""
+        all_tasks = all_tasks or [sub_task]
         sub_task.status = TaskStatus.IN_PROGRESS
         sub_task.started_at = datetime.now()
 
@@ -282,7 +411,8 @@ class Orchestrator:
             return sub_task
 
         try:
-            result = await worker.execute(sub_task.content)
+            execution_prompt = self._build_execution_prompt(sub_task, all_tasks)
+            result = await worker.execute(execution_prompt)
             sub_task.result = result
             sub_task.status = TaskStatus.COMPLETED
         except Exception as e:
@@ -292,10 +422,15 @@ class Orchestrator:
         sub_task.completed_at = datetime.now()
         return sub_task
 
-    async def execute_with_retry(self, sub_task: SubTask) -> SubTask:
+    async def execute_with_retry(
+        self,
+        sub_task: SubTask,
+        all_tasks: Optional[List[SubTask]] = None
+    ) -> SubTask:
         """带重试机制的任务执行"""
+        all_tasks = all_tasks or [sub_task]
         while sub_task.retries <= self.max_retries:
-            await self.execute_subtask(sub_task)
+            await self.execute_subtask(sub_task, all_tasks)
 
             if sub_task.status == TaskStatus.COMPLETED:
                 return sub_task
@@ -413,10 +548,14 @@ class Orchestrator:
                     id=str(uuid.uuid4())[:8],
                     worker_type=t.get("worker_type", "collector"),
                     content=t.get("content", ""),
+                    depends_on=t.get("depends_on", []) or [],
                 )
                 new_task.original_content = f"替代 {original_id} 的重规划任务"
                 new_tasks.append(new_task)
 
+            self._apply_default_dependencies(
+                new_tasks, completed_tasks + failed_tasks + new_tasks
+            )
             print(f"  [重规划] 为 {len(failed_tasks)} 个失败任务生成了 {len(new_tasks)} 个替代方案")
             return new_tasks
 
@@ -557,9 +696,7 @@ class Orchestrator:
         print("\n[协调器] 开始动态执行子任务（实时监控模式）...")
 
         task_map: Dict[asyncio.Task, SubTask] = {}
-        for st in sub_tasks:
-            asyncio_task = asyncio.create_task(self.execute_with_retry(st))
-            task_map[asyncio_task] = st
+        self._schedule_ready_tasks(sub_tasks, task_map)
 
         total_replan_actions = 0
         while task_map:
@@ -591,12 +728,11 @@ class Orchestrator:
                     result.replan_history.append(history_entry)
                     total_replan_actions += 1
 
-                    # 立即重新派发
-                    new_asyncio_task = asyncio.create_task(
-                        self.execute_with_retry(task_to_redo)
-                    )
-                    task_map[new_asyncio_task] = task_to_redo
-                    print(f"  [动态监控] 已重新派发任务 {task_to_redo.id}")
+                    print(f"  [动态监控] 已重新排入任务 {task_to_redo.id}")
+
+            self._schedule_ready_tasks(sub_tasks, task_map)
+
+        self._mark_blocked_tasks(sub_tasks)
 
         # 3. Reduce（聚合结果）
         completed, needs_attention = self._partition_tasks(sub_tasks)
@@ -609,14 +745,19 @@ class Orchestrator:
                 print(f"  警告 任务 {t.id} 失败: {t.error}")
 
         if completed:
-            print("\n[协调器] 正在聚合处理结果...")
+            writer_output = self._get_writer_output(completed)
+            if writer_output:
+                print("\n[协调器] 检测到 writer 结果，直接作为最终输出...")
+                result.final_output = writer_output
+            else:
+                print("\n[协调器] 正在聚合处理结果...")
 
-            results_text = "\n\n".join([
-                f"### {t.assigned_worker} 的结果:\n{t.result}"
-                for t in completed if t.result
-            ])
+                results_text = "\n\n".join([
+                    f"### {t.assigned_worker} 的结果:\n{t.result}"
+                    for t in completed if t.result
+                ])
 
-            aggregation_prompt = f"""请将以下各工作者的结果整合为一份完整、连贯的最终报告。
+                aggregation_prompt = f"""请将以下各工作者的结果整合为一份完整、连贯的最终报告。
 
 原始用户请求：{user_request}
 
@@ -628,12 +769,11 @@ class Orchestrator:
 2. 保持逻辑连贯，结构清晰
 3. 突出关键信息和核心要点
 """
-            final_output = self.client.call_model(
-                prompt=aggregation_prompt,
-                system_prompt="你是一个能够整合多方数据、输出高质量报告的协调专家。"
-            )
+                result.final_output = self.client.call_model(
+                    prompt=aggregation_prompt,
+                    system_prompt="你是一个能够整合多方数据、输出高质量报告的协调专家。"
+                )
 
-            result.final_output = final_output
             result.success = True
         else:
             result.final_output = "所有子任务执行失败，无法生成最终结果"

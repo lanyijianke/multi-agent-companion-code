@@ -155,6 +155,15 @@ class TestOrchestrationResult:
 class TestWorker:
     """Worker 工作者测试"""
 
+    def test_worker_uses_repo_default_model_provider(self):
+        """测试工作者初始化时不硬编码 provider"""
+        with patch("orchestrator_worker_scratch_demo.create_client") as mock_create:
+            mock_create.return_value = MagicMock()
+
+            Worker("Expert", "分析师", "数据分析和报告生成")
+
+        mock_create.assert_called_once_with()
+
     @pytest.mark.asyncio
     async def test_worker_execute(self, mock_model_client):
         """测试工作者执行任务"""
@@ -182,6 +191,19 @@ class TestWorker:
 
 class TestOrchestrator:
     """Orchestrator 协调器测试"""
+
+    def test_orchestrator_uses_repo_default_model_provider(self):
+        """测试协调器及工作者池初始化时不硬编码 provider"""
+        with patch("orchestrator_worker_scratch_demo.create_client") as mock_create, \
+             patch("orchestrator_worker_scratch_demo.MCPClientWrapper"):
+            mock_create.return_value = MagicMock()
+
+            Orchestrator()
+
+        assert len(mock_create.call_args_list) == 4
+        for call in mock_create.call_args_list:
+            assert call.args == ()
+            assert "provider" not in call.kwargs
 
     @pytest.mark.asyncio
     async def test_plan_success(self, mock_model_client):
@@ -215,6 +237,25 @@ class TestOrchestrator:
 
         assert len(sub_tasks) == 1
         assert sub_tasks[0].worker_type == "collector"
+
+    @pytest.mark.asyncio
+    async def test_plan_derives_dependencies_for_weather_pipeline(self, mock_model_client):
+        """测试章节案例默认推导 collector -> analyst -> writer 依赖"""
+        orchestrator = Orchestrator()
+
+        mock_plan = [
+            {"worker_type": "collector", "content": "收集天气数据"},
+            {"worker_type": "analyst", "content": "分析天气差异"},
+            {"worker_type": "writer", "content": "撰写天气报告"},
+        ]
+        orchestrator.client.call_model.return_value = json.dumps(mock_plan)
+
+        sub_tasks = await orchestrator.plan("帮我分析天气")
+
+        assert len(sub_tasks) == 3
+        assert getattr(sub_tasks[0], "depends_on", None) == []
+        assert getattr(sub_tasks[1], "depends_on", None) == [sub_tasks[0].id]
+        assert getattr(sub_tasks[2], "depends_on", None) == [sub_tasks[1].id]
 
     @pytest.mark.asyncio
     async def test_plan_failure_handling(self, mock_model_client):
@@ -306,6 +347,51 @@ class TestOrchestrator:
         assert result.final_output is not None
         assert result.success is True
         assert len(result.replan_history) == 0
+
+    @pytest.mark.asyncio
+    async def test_run_passes_dependency_results_and_prefers_writer_output(self, mock_model_client):
+        """测试运行时会把上游结果传给下游，并优先使用 writer 结果作为最终输出"""
+        orchestrator = Orchestrator(max_retries=0, max_replans=0)
+
+        plan_response = json.dumps([
+            {"worker_type": "collector", "content": "收集天气数据"},
+            {"worker_type": "analyst", "content": "分析天气差异"},
+            {"worker_type": "writer", "content": "撰写天气报告"},
+        ])
+
+        def orchestrator_calls(prompt, **kwargs):
+            if "请将以下用户请求分解" in (prompt or ""):
+                return plan_response
+            if "请快速评估以下子任务" in (prompt or ""):
+                return '{"acceptable": true, "score": 0.9, "feedback": "结果良好"}'
+            return "不应走到聚合阶段"
+
+        orchestrator.client.call_model.side_effect = orchestrator_calls
+
+        async def collector_execute(task):
+            assert "上游任务结果" not in task
+            return "[WeatherCollector]: 北京小雨，上海多云，深圳晴热"
+
+        async def analyst_execute(task):
+            assert "上游任务结果" in task
+            assert "WeatherCollector" in task
+            assert "北京小雨" in task
+            return "[AnalysisExpert]: 深圳最热，北京最冷，上海最舒适"
+
+        async def writer_execute(task):
+            assert "上游任务结果" in task
+            assert "AnalysisExpert" in task
+            assert "深圳最热" in task
+            return "[ReportWriter]: 最终天气报告"
+
+        orchestrator.workers["collector"].execute = collector_execute
+        orchestrator.workers["analyst"].execute = analyst_execute
+        orchestrator.workers["writer"].execute = writer_execute
+
+        result = await orchestrator.run("测试请求")
+
+        assert result.success is True
+        assert result.final_output == "最终天气报告"
 
 
 # ============================================================================

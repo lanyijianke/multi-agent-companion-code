@@ -62,6 +62,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")
 
 from model_tools.model_client import create_client
 from model_tools.mcp_client import MCPClientWrapper
+from model_tools.mcp_server import get_db_record_data
 from model_tools.json_utils import json_utils
 
 
@@ -89,6 +90,7 @@ class ActionRecord(BaseModel):
     task: str = Field(description="任务描述")
     result: str = Field(description="执行结果")
     undo_logic: str = Field(description="撤销逻辑描述")
+    persisted_record_ids: List[int] = Field(default_factory=list, description="本次动作写入的数据库记录 ID")
     status: StepStatus = Field(default=StepStatus.PENDING)
     executed_at: Optional[datetime] = None
     verified_at: Optional[datetime] = None
@@ -206,16 +208,82 @@ def check_exact_char_count(task: str, result: str, original_request: str = "") -
 
 def check_db_persistence(task: str, result: str, original_request: str = "") -> Tuple[bool, str]:
     """
-    检查执行结果是否确认写入了数据库。
+    检查执行结果是否真实写入了数据库。
 
-    这是轻量级的结果文本检查——验证执行者返回中是否包含
-    写入成功的证据（record_id 或 success 标记）。
+    先从执行结果中解析 record_id，再从 SQLite 读回记录确认写入真实存在。
     """
-    if 'record_id' in result.lower() or 'success' in result.lower() or '成功' in result:
-        return True, "执行结果中包含数据库写入成功的证据"
-    if '失败' in result or 'error' in result.lower():
-        return False, "执行结果中包含写入失败的标记"
-    return True, "执行结果未明确报告写入状态（无法判定，默认通过）"
+    parsed = json_utils.extract_json_from_text(result)
+    record_ids = extract_record_ids_from_text(result)
+    if not record_ids:
+        return False, "无法从执行结果中解析数据库写入结果"
+
+    record_id = record_ids[0]
+
+    stored_record = get_db_record_data(record_id)
+    if stored_record is None:
+        return False, f"数据库中未找到 record_id={record_id} 的记录"
+
+    expected_content = parsed.get("content") if isinstance(parsed, dict) else None
+    if expected_content and stored_record.get("content") != expected_content:
+        return False, (
+            f"数据库读回内容与执行结果不一致: record_id={record_id}, "
+            f"期望「{expected_content}」, 实际「{stored_record.get('content', '')}」"
+        )
+
+    if isinstance(parsed, dict) and parsed.get("success") is False:
+        return False, f"执行结果显式报告写入失败: record_id={record_id}"
+
+    return True, f"数据库读回成功，record_id={record_id}"
+
+
+def extract_record_ids_from_text(result: str) -> List[int]:
+    """从结果文本中提取 record_id，兼容 JSON 返回。"""
+    parsed = json_utils.extract_json_from_text(result)
+    if not isinstance(parsed, dict):
+        parsed = {}
+
+    record_ids = []
+    record_id = parsed.get("record_id")
+    if record_id is not None:
+        try:
+            record_ids.append(int(record_id))
+        except (TypeError, ValueError):
+            pass
+
+    for pattern in [
+        r'record_id\s*[:=]?\s*(\d+)',
+        r'记录\s*id\s*(?:为|:|=)?\s*(\d+)',
+    ]:
+        match = re.search(pattern, result, re.IGNORECASE)
+        if match:
+            record_ids.append(int(match.group(1)))
+
+    # 去重并保持顺序
+    deduped = []
+    for value in record_ids:
+        if value not in deduped:
+            deduped.append(value)
+    return deduped
+
+
+def build_undo_logic(task: str, record_ids: List[int]) -> str:
+    """根据真实写入记录构建撤销说明。"""
+    if record_ids:
+        return f"撤销操作: 删除数据库记录 {record_ids}"
+    return f"撤销操作: 回滚针对'{task[:30]}...'的执行结果"
+
+
+def build_db_write_evidence(record_id: int) -> str:
+    """读取数据库中的真实记录，生成可供验证和重规划使用的证据文本。"""
+    stored_record = get_db_record_data(record_id)
+    if not stored_record:
+        return f"数据库读回失败，record_id={record_id}。"
+
+    return (
+        f"数据库读回验证成功，record_id={record_id}，"
+        f"content={stored_record.get('content', '')}，"
+        f"tag={stored_record.get('tag', '')}。"
+    )
 
 
 # ============================================================================
@@ -338,7 +406,7 @@ class SideEffectExecutor:
 
     def __init__(self, client):
         self.client = client
-        # 模拟虚拟环境（如数据库）
+        # 本地执行缓存，仅用于保留动作摘要；真实状态以 SQLite 为准
         self.virtual_db = {"status": "initialized", "records": []}
         # 工具管理器
         self.tool_manager = MCPClientWrapper()
@@ -378,6 +446,8 @@ class SideEffectExecutor:
         conversation = []
         max_rounds = 5
         result = ""
+        persisted_record_ids: List[int] = []
+        db_write_evidence: List[str] = []
 
         for round_idx in range(max_rounds):
             response = self.client.call_model(
@@ -403,6 +473,12 @@ class SideEffectExecutor:
 
                     tool_result = self.tool_manager.execute_tool(func_name, func_args)
                     print(f"  [执行者] 工具返回: {tool_result[:80]}...")
+                    if func_name == "save_to_db":
+                        new_record_ids = extract_record_ids_from_text(tool_result)
+                        for record_id in new_record_ids:
+                            if record_id not in persisted_record_ids:
+                                persisted_record_ids.append(record_id)
+                                db_write_evidence.append(build_db_write_evidence(record_id))
 
                     conversation.append({
                         "role": "tool",
@@ -426,13 +502,19 @@ class SideEffectExecutor:
             result = final if isinstance(final, str) else final.get("content", "")
             print(f"  [执行者] 达到最大轮次，强制结束")
 
+        if db_write_evidence:
+            evidence_text = "\n".join(db_write_evidence)
+            if evidence_text not in result:
+                result = f"{result}\n{evidence_text}" if result else evidence_text
+
         # 生成撤销逻辑
-        undo_logic = f"撤销操作: 回滚针对'{task[:30]}...'的执行结果"
+        undo_logic = build_undo_logic(task, persisted_record_ids)
 
         # 更新虚拟环境状态
         self.virtual_db["records"].append({
             "task": task[:50],
             "result": result[:50],
+            "persisted_record_ids": persisted_record_ids.copy(),
             "timestamp": datetime.now().isoformat()
         })
 
@@ -441,6 +523,7 @@ class SideEffectExecutor:
             task=task,
             result=result,
             undo_logic=undo_logic,
+            persisted_record_ids=persisted_record_ids,
             status=StepStatus.EXECUTING,
             executed_at=datetime.now()
         )
@@ -455,6 +538,14 @@ class SideEffectExecutor:
         当验证失败时调用，撤销已产生的副作用
         """
         print(f"  [系统回滚] 正在执行补偿: {record.undo_logic[:50]}...")
+
+        record_ids = record.persisted_record_ids or extract_record_ids_from_text(record.result)
+        for record_id in reversed(record_ids):
+            delete_result = self.tool_manager.delete_db_record(record_id)
+            if delete_result.get("deleted"):
+                print(f"  [系统回滚] 已删除数据库记录: {record_id}")
+            else:
+                print(f"  [系统回滚] 数据库记录不存在或删除失败: {record_id}")
         
         # 回滚虚拟数据库状态
         if self.virtual_db["records"]:
@@ -514,6 +605,15 @@ class Verifier:
     def __init__(self, client):
         self.client = client
 
+    @staticmethod
+    def _is_database_task(task: str) -> bool:
+        """识别真正与数据库写入/读回相关的步骤。"""
+        if "数据库" not in task:
+            return False
+
+        db_verbs = ["写入", "保存", "插入", "新增", "读回", "校验", "验证", "查询", "核对"]
+        return any(verb in task for verb in db_verbs)
+
     def _select_criteria(self, task: str, original_request: str) -> List[AcceptanceCriterion]:
         """
         根据任务内容自动选择适用的验收标准。
@@ -525,11 +625,13 @@ class Verifier:
 
         # 检测字数约束——仅在步骤描述本身包含字数要求时触发
         # （避免"查天气"步骤被原始请求中的"7个字"误匹配）
-        if re.search(r'\d+\s*个?\s*汉?字', task):
+        is_database_task = self._is_database_task(task)
+
+        if re.search(r'\d+\s*个?\s*汉?字', task) and not is_database_task:
             criteria.append(self.CRITERIA_LIBRARY["exact_char_count"])
 
         # 检测数据库写入任务
-        if any(kw in task for kw in ["数据库", "写入", "保存", "记录"]):
+        if is_database_task:
             criteria.append(self.CRITERIA_LIBRARY["db_persistence"])
 
         # 始终包含大模型质量判断

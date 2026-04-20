@@ -17,11 +17,16 @@ import sys
 import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
+import maker_checker_scratch_demo as maker_checker_demo
+
 from maker_checker_scratch_demo import (
     AuditStatus,
     AuditRecord,
     SessionState,
     AdvancedChecker,
+    CommitteeChecker,
+    FactCheckerTool,
+    FailureCategory,
     Maker,
 )
 
@@ -234,6 +239,45 @@ class TestAdvancedChecker:
         
         assert len(checker.system_prompt) > 0
         assert "审计" in checker.system_prompt or "验证" in checker.system_prompt
+
+
+class TestFactCheckerTool:
+    """测试事实核查工具"""
+
+    def test_dolphin_correction_statement_should_pass(self):
+        """纠错表述不应被误判为事实错误"""
+        tool = FactCheckerTool()
+
+        is_valid, evidence = tool.verify_claim("海豚不是鱼类，而是哺乳动物。")
+
+        assert is_valid is True
+        assert "Verified" in evidence
+
+
+class TestCommitteeChecker:
+    """测试委员会检查者"""
+
+    @pytest.mark.asyncio
+    async def test_compliance_violation_is_instruction_failure(self):
+        """合规绝对化用语应归类为指令遵循失效"""
+        checker = CommitteeChecker(MagicMock())
+
+        record = await checker.check("行业第一，卓越之选", round_index=1)
+
+        assert record.is_pass is False
+        assert record.failure_category == FailureCategory.INSTRUCTION_FOLLOWING
+
+
+class TestRoundComparisonSummary:
+    """测试轮次对比结论"""
+
+    def test_advanced_maker_more_rounds_has_explicit_summary(self):
+        """AdvancedMaker 轮次更多时应给出明确说明"""
+        summary = maker_checker_demo.summarize_round_comparison(
+            basic_rounds=1, advanced_rounds=2
+        )
+
+        assert "反而增加了轮次" in summary
 
 
 class TestMaker:

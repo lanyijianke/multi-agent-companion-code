@@ -23,3 +23,6 @@ Thumbs.db
 *.egg-info/
 dist/
 build/
+
+# Local demo artifacts
+下册/第3章_规划-执行-验证模式/pev_demo.db

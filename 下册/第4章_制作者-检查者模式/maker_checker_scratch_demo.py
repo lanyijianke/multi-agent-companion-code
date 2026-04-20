@@ -72,6 +72,22 @@ class FailureCategory(Enum):
     LOGIC_ERROR = "logic"                       # 逻辑谬误 (自相矛盾、推理断裂)
     STYLE_VIOLATION = "style"                   # 风格/调性不符
 
+
+def categorize_tool_failure(evidence: str) -> FailureCategory:
+    """将工具层错误映射为统一的故障分类。"""
+    if "Fact Error" in evidence:
+        return FailureCategory.KNOWLEDGE_GAP
+    return FailureCategory.INSTRUCTION_FOLLOWING
+
+
+def summarize_round_comparison(basic_rounds: int, advanced_rounds: int) -> str:
+    """生成普通 Maker 与 AdvancedMaker 的轮次对比结论。"""
+    if advanced_rounds < basic_rounds:
+        return "  ✓ 内部反思循环有效减少了外部迭代次数"
+    if advanced_rounds == basic_rounds:
+        return "  ~ 本次任务两者轮次相同（内审未触发明显问题）"
+    return "  ! 本次任务内部反思未减少外部迭代，反而增加了轮次"
+
 class AuditRecord(BaseModel):
     """增强版审计记录 (Pydantic)"""
     round_index: int = Field(description="审计轮次索引")
@@ -168,7 +184,34 @@ class FactCheckerTool:
         Returns: (is_valid, evidence)
         """
         # 简单的关键词匹配模拟工具行为
-        if "鱼" in claim_keywords and "海豚" in claim_keywords:
+        normalized_claim = claim_keywords.replace(" ", "")
+        if "海豚" in normalized_claim:
+            dolphin_as_fish_patterns = (
+                "海豚是鱼",
+                "海豚是鱼类",
+                "海豚属于鱼",
+                "海豚属于鱼类",
+                "海豚这种鱼",
+                "海豚这种鱼类",
+            )
+            dolphin_correction_patterns = (
+                "海豚不是鱼",
+                "海豚不是鱼类",
+                "海豚并不是鱼",
+                "海豚并不是鱼类",
+                "海豚非鱼",
+                "误认为鱼",
+                "误认为“鱼”",
+                "误认为\"鱼\"",
+                "误认为'鱼'",
+            )
+            if (
+                any(pattern in normalized_claim for pattern in dolphin_as_fish_patterns)
+                and not any(pattern in normalized_claim for pattern in dolphin_correction_patterns)
+            ):
+                return False, f"Fact Error: Dolphins are {self.knowledge_base['dolphin_class']}, not fish."
+
+        if "鱼" in claim_keywords and "海豚" in claim_keywords and "这种鱼类" in normalized_claim:
             return False, f"Fact Error: Dolphins are {self.knowledge_base['dolphin_class']}, not fish."
         
         if "第一" in claim_keywords or "最" in claim_keywords:
@@ -368,7 +411,7 @@ class AdvancedChecker:
         # 如果工具直接判定失败（如违禁词、明显事实错误），则无需大模型介入
         if not is_valid:
             print(f"  [Checker] 工具拦截: {evidence}")
-            cat = FailureCategory.KNOWLEDGE_GAP if "Fact" in evidence else FailureCategory.INSTRUCTION_FOLLOWING
+            cat = categorize_tool_failure(evidence)
             return AuditRecord(
                 round_index=round_index, content=content, is_pass=False,
                 suggestions=[evidence], failure_category=cat, failure_reason=evidence,
@@ -547,13 +590,14 @@ class CommitteeChecker:
 
         # 第一道防线：工具硬核拦截（与 AdvancedChecker 保持一致）
         is_valid, evidence = self.tool.verify_claim(content)
+        trace["tool_call"] = "verify_claim"
         trace["tool_evidence"] = evidence
         if not is_valid:
             print(f"  [CommitteeChecker.Tool] 拦截: {evidence}")
             return AuditRecord(
                 round_index=round_index, content=content, is_pass=False,
                 suggestions=[evidence],
-                failure_category=FailureCategory.KNOWLEDGE_GAP,
+                failure_category=categorize_tool_failure(evidence),
                 failure_reason=evidence,
                 trace_context=trace,
                 status=AuditStatus.FAILED,
@@ -754,10 +798,12 @@ async def main():
     print("\n>>> 对比结果")
     print(f"  普通 Maker   外部迭代轮次: {state_basic.total_rounds}")
     print(f"  AdvancedMaker 外部迭代轮次: {state_adv.total_rounds}")
-    if state_adv.total_rounds < state_basic.total_rounds:
-        print("  ✓ 内部反思循环有效减少了外部迭代次数")
-    elif state_adv.total_rounds == state_basic.total_rounds:
-        print("  ~ 本次任务两者轮次相同（内审未触发明显问题）")
+    print(
+        summarize_round_comparison(
+            basic_rounds=state_basic.total_rounds,
+            advanced_rounds=state_adv.total_rounds,
+        )
+    )
 
     # 场景 4: CommitteeChecker —— 多专家委员会模式
     # 同一任务，换上三位专家并行审计，观察各专家的独立意见

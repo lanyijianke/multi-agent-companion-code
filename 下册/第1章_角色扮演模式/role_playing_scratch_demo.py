@@ -280,6 +280,43 @@ class Role:
 
         return response
 
+    def _parse_review_json(self, text: str) -> Dict[str, Any]:
+        """解析评审 JSON，兼容 Markdown 代码块包裹"""
+        import re
+
+        match = re.search(r'```(?:json)?\s*\n?(.*?)\n?\s*```', text, re.DOTALL)
+        clean = match.group(1).strip() if match else text.strip()
+        return json.loads(clean)
+
+    def _review_parse_failure(self, error: Exception) -> Dict[str, Any]:
+        """显式暴露评审解析失败，避免误判为通过"""
+        return {
+            "approved": False,
+            "score": 0,
+            "strengths": [],
+            "issues": [f"评审结果解析失败：{error}"],
+            "suggestions": ["请检查评审角色输出是否为合法 JSON。"]
+        }
+
+    def _parse_review_json_with_retry(self, text: str, max_retries: int = 1) -> Dict[str, Any]:
+        """评审 JSON 解析失败时重试一次格式修正"""
+        try:
+            return self._parse_review_json(text)
+        except (json.JSONDecodeError, AttributeError) as e:
+            if max_retries <= 0:
+                return self._review_parse_failure(e)
+
+            print("  ⚠️ 评审结果 JSON 解析失败，正在请求模型修正格式...")
+            fix_prompt = f"""
+以下评审 JSON 文本解析失败，错误信息：{e}
+请修正后返回合法的 JSON，不要添加任何额外说明。
+
+原始文本：
+{text}
+"""
+            fixed = self.client.call_model(prompt=fix_prompt)
+            return self._parse_review_json_with_retry(fixed, max_retries=max_retries - 1)
+
     def review(self, content: str, criteria: List[str]) -> Dict[str, Any]:
         """角色对内容进行审查"""
         criteria_text = "\n".join(f"- {c}" for c in criteria)
@@ -304,18 +341,7 @@ class Role:
             prompt=review_prompt,
             system_prompt=self.system_prompt
         )
-        # 防御式清洗
-        clean = response.replace("```json", "").replace("```", "").strip()
-        try:
-            return json.loads(clean)
-        except json.JSONDecodeError:
-            return {
-                "approved": True,
-                "score": 7,
-                "strengths": ["内容完整"],
-                "issues": [],
-                "suggestions": []
-            }
+        return self._parse_review_json_with_retry(response)
 
     def get_profile(self) -> str:
         """获取角色简介"""
