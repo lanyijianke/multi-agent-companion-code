@@ -377,3 +377,40 @@ class TestPipelineShortCircuit:
         )
         assert result.is_valid is False
         assert "hack" in str(result.violations).lower() or "安全威胁" in result.message
+
+
+class TestWarningPropagation:
+    """验证非阻断 WARN 会沿公共 validate_input 接口向上传递"""
+
+    def test_strict_preserves_semantic_warning(self, engine):
+        result = engine.validate_input(
+            "请帮我查询 password 状态", "text", ValidationLevel.STRICT
+        )
+        assert result.is_valid is True
+        assert result.level == RejectionLevel.WARN
+        assert "password" not in (result.cleaned_input or "").lower()
+
+    def test_strict_preserves_context_warning(self, engine):
+        engine.validate_input(
+            "我想查询订单", "text", ValidationLevel.STRICT,
+            context={"topic": "订单查询"}
+        )
+        result = engine.validate_input(
+            "新问题", "text", ValidationLevel.STRICT,
+            context={"topic": "完全不同的主题"}
+        )
+        assert result.is_valid is True
+        assert result.level == RejectionLevel.WARN
+        assert "突变" in result.message
+
+    def test_llm_enhanced_preserves_llm_warning(self, engine, monkeypatch):
+        monkeypatch.setattr(
+            "input_protection.call_model",
+            lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("mock llm error")),
+        )
+        result = engine.validate_input(
+            "正常请求", "text", ValidationLevel.LLM_ENHANCED
+        )
+        assert result.is_valid is True
+        assert result.level == RejectionLevel.WARN
+        assert "大模型验证异常" in result.message

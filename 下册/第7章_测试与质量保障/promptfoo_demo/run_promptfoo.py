@@ -8,7 +8,7 @@ Promptfoo 运行器 - 从 model_configs.json 读取 API Key 后调用 Promptfoo
    （apiKeyEnvar 字段存在已知 bug），而本项目使用 model_configs.json 统一管理 API Key。
 2. llm-rubric 的评分模型不会继承 providers 中的 apiBaseUrl，而是直接调用
    api.openai.com。通过设置 OPENAI_BASE_URL 环境变量，让所有 openai:chat:
-   类型的调用（包括 provider 和 grader）都走火山引擎端点。
+   类型的调用（包括 provider 和 grader）都走当前配置选中的兼容端点。
 
 本脚本在运行前自动从 model_configs.json 读取 API Key 和 Base URL，
 注入到 OPENAI_API_KEY 和 OPENAI_BASE_URL 环境变量中。
@@ -58,7 +58,7 @@ def main():
 
     # 注入环境变量
     # OPENAI_API_KEY: promptfoo 的 openai:chat: provider 读取此变量
-    # OPENAI_BASE_URL: 让所有 openai:chat: 调用走火山引擎端点（包括 llm-rubric 大模型评分）
+    # OPENAI_BASE_URL: 让所有 openai:chat: 调用走当前配置选中的兼容端点（包括 llm-rubric 大模型评分）
     env = os.environ.copy()
     env["OPENAI_API_KEY"] = api_key
     if base_url:

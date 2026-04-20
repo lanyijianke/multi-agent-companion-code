@@ -203,23 +203,38 @@ class InputProtectionEngine:
             if level == ValidationLevel.FORMAT:
                 return ValidationResult(True, RejectionLevel.CLEAN, "格式验证通过", input_data)
 
+            final_level = RejectionLevel.CLEAN
+            warning_messages: List[str] = []
+            warning_violations: List[str] = []
+
+            def record_warning(result: ValidationResult) -> None:
+                nonlocal final_level
+                if result.level == RejectionLevel.WARN:
+                    final_level = RejectionLevel.WARN
+                    if result.message:
+                        warning_messages.append(result.message)
+                    if result.violations:
+                        warning_violations.extend(result.violations)
+
             # 语义验证 (仅对字符串)
-            semantic_level = RejectionLevel.CLEAN
             if isinstance(input_data, str):
                 semantic_result = self._validate_semantic(input_data)
                 if not semantic_result.is_valid:
                     return semantic_result
-                # 记住语义验证的警告级别，透传给最终结果
-                if semantic_result.level == RejectionLevel.WARN:
-                    semantic_level = RejectionLevel.WARN
+                record_warning(semantic_result)
                 # 使用清洗后的输入继续
                 current_input = semantic_result.cleaned_input or input_data
             else:
                 current_input = input_data
 
             if level == ValidationLevel.SEMANTIC:
-                return ValidationResult(True, semantic_level, "语义验证通过", current_input,
-                                        violations=[])
+                return ValidationResult(
+                    True,
+                    final_level,
+                    "；".join(warning_messages) if warning_messages else "语义验证通过",
+                    current_input,
+                    violations=warning_violations
+                )
 
             # 越狱检测
             if isinstance(input_data, str):
@@ -232,17 +247,31 @@ class InputProtectionEngine:
                 context_result = self._validate_context(input_data, context)
                 if not context_result.is_valid:
                     return context_result
+                record_warning(context_result)
 
             if level == ValidationLevel.STRICT:
-                return ValidationResult(True, RejectionLevel.CLEAN, "严格验证通过", current_input)
+                return ValidationResult(
+                    True,
+                    final_level,
+                    "；".join(warning_messages) if warning_messages else "严格验证通过",
+                    current_input,
+                    violations=warning_violations
+                )
 
             # 大模型增强验证
             if level == ValidationLevel.LLM_ENHANCED and isinstance(input_data, str):
                 llm_result = self._validate_with_llm(input_data)
                 if not llm_result.is_valid:
                     return llm_result
+                record_warning(llm_result)
 
-            return ValidationResult(True, RejectionLevel.CLEAN, "全部验证通过", current_input)
+            return ValidationResult(
+                True,
+                final_level,
+                "；".join(warning_messages) if warning_messages else "全部验证通过",
+                current_input,
+                violations=warning_violations
+            )
 
         except Exception as e:
             return ValidationResult(False, RejectionLevel.ESCALATE, f"验证异常: {e}")

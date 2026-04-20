@@ -193,6 +193,10 @@ class ContextBuilder:
         user_memories.sort(key=lambda r: r.final_score, reverse=True)
         top_memories = user_memories[:top_k]
 
+        for result in top_memories:
+            result.document.metadata["last_accessed_at"] = now
+            result.document.metadata["access_count"] = result.document.metadata.get("access_count", 0) + 1
+
         memory_text = "\n".join([f"- {r.document.content}" for r in top_memories])
 
         return {
@@ -294,6 +298,7 @@ class ContextBuilder:
                     "user_id": user_id,
                     "timestamp": now,
                     "last_accessed_at": now,
+                    "access_count": 0,
                     "source": source,
                     "type": "memory",
                 }

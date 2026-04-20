@@ -14,7 +14,7 @@
 
 ### 环境准备
 
-本示例使用火山引擎（Volc Engine）的豆包大模型作为测试模型。需要：
+当前默认配置使用 VectorEngine 的 `gpt-5.4-mini` 作为测试模型。需要：
 
 - Node.js 20.20+ 或 22.22+
 - Python 3.8+（用于运行器脚本）
@@ -85,18 +85,18 @@ promptfoo_demo/
 
 ### 模型提供商配置
 
-本项目使用火山引擎的 OpenAI 兼容接口：
+当前默认配置使用 VectorEngine 的 OpenAI 兼容接口：
 
 ```yaml
 providers:
-  - id: openai:chat:doubao-seed-2-0-mini-260215
-    label: 豆包
+  - id: openai:chat:gpt-5.4-mini
+    label: GPT-5.4-mini
     config:
-      apiBaseUrl: https://ark.cn-beijing.volces.com/api/v3
+      apiBaseUrl: https://api.vectorengine.ai/v1
       temperature: 0.1
 ```
 
-如需切换为其他 OpenAI 兼容的模型（如 DeepSeek、智谱等），只需修改 `id`（模型名）和 `apiBaseUrl`（接口地址）即可。
+如需切换为其他 OpenAI 兼容的模型（如火山引擎豆包、DeepSeek、智谱等），只需修改 `id`（模型名）和 `apiBaseUrl`（接口地址）即可。
 
 ### 认证机制
 
@@ -126,16 +126,18 @@ assert:
 
 `llm-rubric` 使用大模型评审（`LLM-as-a-Judge`）模式评估输出质量。评分模型通过 `defaultTest.options.provider` 指定，与 `providers` 中的模型 ID 一致以继承 `apiBaseUrl`。
 
+如果 rubric 需要判断“回答是否严格基于某份上下文数据”，要把这份原始数据通过 `{{order_data}}` 之类的变量直接写进 `value`。否则评分模型看不到源数据，只能根据输出和规则猜测，容易误判。
+
 ### 多模型对比
 
 如需同时对比多个模型，在 `providers` 中添加多个条目即可：
 
 ```yaml
 providers:
-  - id: openai:chat:doubao-seed-2-0-mini-260215
-    label: 豆包
+  - id: openai:chat:gpt-5.4-mini
+    label: GPT-5.4-mini
     config:
-      apiBaseUrl: https://ark.cn-beijing.volces.com/api/v3
+      apiBaseUrl: https://api.vectorengine.ai/v1
       temperature: 0.1
   - id: openai:chat:deepseek-chat
     label: DeepSeek

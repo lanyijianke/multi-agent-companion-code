@@ -17,6 +17,7 @@
 import sys
 import os
 import hashlib
+import re
 import numpy as np
 import faiss
 from typing import List, Dict, Any, Optional
@@ -264,6 +265,7 @@ class InMemoryVectorStore:
 
         query_lower = query.lower()
         results = []
+        query_words = self._extract_query_terms(query_lower)
 
         for doc in self.documents:
             content_lower = doc.content.lower()
@@ -271,8 +273,6 @@ class InMemoryVectorStore:
 
             # 计算关键词匹配分数
             score = 0
-            query_words = query_lower.split()
-
             for word in query_words:
                 if word in content_lower:
                     score += 1
@@ -294,6 +294,31 @@ class InMemoryVectorStore:
             result.rank = i + 1
 
         return results[:top_k]
+
+    @staticmethod
+    def _extract_query_terms(query: str) -> List[str]:
+        """为中英文混合查询提取可匹配的关键词。"""
+        parts = re.findall(r"[a-z0-9]+|[\u4e00-\u9fff]+", query)
+        terms = []
+
+        for part in parts:
+            if re.fullmatch(r"[a-z0-9]+", part):
+                if len(part) >= 2:
+                    terms.append(part)
+                continue
+
+            if len(part) < 2:
+                continue
+
+            max_size = min(4, len(part))
+            for size in range(max_size, 1, -1):
+                for start in range(len(part) - size + 1):
+                    terms.append(part[start:start + size])
+
+        if not terms and query.strip():
+            terms.append(query.strip())
+
+        return list(dict.fromkeys(terms))
 
 
 # ============================================================================

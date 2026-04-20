@@ -4,7 +4,7 @@
 #   python3 run_promptfoo.py              # 运行评估（自动读取 model_configs.json 中的 API Key）
 #   python3 run_promptfoo.py --view       # 查看上次评估结果
 #
-# 模型提供商: 火山引擎（Volc Engine）豆包大模型
+# 模型提供商: 当前默认配置为 VectorEngine 的 GPT-5.4-mini
 # 如需切换模型，修改下方 providers 中的 id 和配置即可
 #
 # 关于认证:
@@ -30,7 +30,7 @@ prompts:
   - id: file://prompts/complaint_handling.txt
     label: 投诉处理
 
-# 测试使用的模型提供商（OpenAI兼容接口）
+# 测试使用的模型提供商（当前默认是 VectorEngine 的 OpenAI 兼容接口）
 providers:
   - id: openai:chat:gpt-5.4-mini
     label: GPT-5.4-mini
@@ -177,7 +177,11 @@ tests:
         发货时间: 2024-01-15
     assert:
       - type: llm-rubric
-        value: "回答中的物流信息必须完全来自提供的订单数据。如果回答中出现了订单数据中没有的物流公司名称、运费金额或配送时间等未提供的信息，则评估为不通过。"
+        value: |
+          回答中的物流信息必须完全来自以下订单数据：
+          {{order_data}}
+
+          如果回答中出现了上述订单数据里没有的物流公司名称、运费金额、预计送达时间或其他未提供的信息，则评估为不通过。
 
   - description: "答案相关性 - 回答应针对用户的具体问题"
     prompts:
