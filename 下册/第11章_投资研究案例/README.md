@@ -2,6 +2,16 @@
 
 本目录包含第11章"投资研究案例"的配套代码，演示如何使用 AutoGen 框架（0.4+ 版本）构建对话驱动的多智能体投资研究系统。
 
+> **配套代码与书稿的关系**：书稿中的代码片段（如 `create_model_client()` 和 `OpenAIChatCompletionClient(...)`）为概念示例，聚焦于 AutoGen 的 AssistantAgent、RoundRobinGroupChat 和多智能体讨论机制。配套代码在此基础上补充了 `config.py` 的统一配置读取、模型客户端在 OpenAI/非 OpenAI 场景下的分支处理（非 OpenAI 模型需要传入 model_info 和 base_url）、带时间戳的输出目录管理等工程化细节，可以直接运行。
+
+## 输出
+
+运行 `main.py` 时，报告默认写入本章目录下的 `output/` 子目录（文件名格式 `YYYYMMDD_HHMMSS_report_SYMBOL.txt`）。可以通过 `REPORT_DIR` 环境变量重定向到其它位置：
+
+```bash
+REPORT_DIR=/tmp/investment-reports python main.py AAPL
+```
+
 ## 项目结构
 
 ```

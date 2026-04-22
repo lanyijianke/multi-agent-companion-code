@@ -1,0 +1,14 @@
+# 第8章 AutoGen 框架技术深度解析 - 依赖清单
+# 安装命令: pip install -r requirements.txt
+# Python 版本要求: 3.10 或更高（AutoGen 0.4+ 的要求）
+
+# === AutoGen 0.4+ 新版 API ===
+autogen-agentchat>=0.7.0
+autogen-core>=0.7.0
+autogen-ext>=0.7.0
+
+# === OpenAI 兼容 SDK（被 autogen-ext 依赖）===
+openai>=1.10.0
+
+# === 环境变量管理（可选，但推荐）===
+python-dotenv>=1.0.0

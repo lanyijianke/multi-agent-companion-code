@@ -11,8 +11,15 @@ API 端点:
     DELETE /sessions/{session_id} - 删除会话
 """
 import os
-# 解决 FAISS 在 macOS 上的 OpenMP 冲突问题
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+import sys
+
+# 在 macOS 上解决 FAISS 的 OpenMP 冲突问题，其它平台无需设置
+if sys.platform == "darwin":
+    os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+
+# API 服务端口，可通过环境变量 API_PORT 覆盖，默认 8000
+API_PORT = int(os.getenv("API_PORT", "8000"))
+API_HOST = os.getenv("API_HOST", "0.0.0.0")
 
 import uuid
 from typing import Optional, List
@@ -502,6 +509,6 @@ async def serve_frontend():
 
 if __name__ == "__main__":
     import uvicorn
-    print("🌐 前端界面: http://localhost:8000/ui/")
-    print("📚 API 文档: http://localhost:8000/docs")
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    print(f"🌐 前端界面: http://localhost:{API_PORT}/ui/")
+    print(f"📚 API 文档: http://localhost:{API_PORT}/docs")
+    uvicorn.run(app, host=API_HOST, port=API_PORT)

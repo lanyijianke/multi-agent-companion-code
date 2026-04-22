@@ -24,40 +24,59 @@
     三个智能体依次执行，产出完整的小红书内容方案
 """
 
+import json
 import os
 import sys
+from pathlib import Path
 
-# 添加model_tools路径
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 
-from crewai import Agent, Task, Crew, Process
-from langchain_openai import ChatOpenAI
-
-
-# ==================================================================================
-# [环境验证]
-# ==================================================================================
-def check_environment():
-    """检查必要的环境配置"""
-    if not os.getenv("OPENAI_API_KEY"):
-        print("错误：请设置 OPENAI_API_KEY 环境变量")
-        print("示例：export OPENAI_API_KEY='sk-your-key'")
-        sys.exit(1)
+from crewai import Agent, Task, Crew, Process, LLM
 
 
 # ==================================================================================
 # [模型配置]
 # ==================================================================================
-def create_llm():
-    """创建大模型客户端
-    
-    NOTE(Production): 生产环境应显式指定model参数
-    可选模型：gpt-4、gpt-3.5-turbo等
+def create_llm(temperature: float = 0.7):
+    """创建 CrewAI LLM 客户端。
+
+    优先级：
+    1. 项目根目录 model_configs.json 中 MODEL_PROVIDER 指定的 provider（默认 volc_engine）
+    2. 环境变量 OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL
     """
-    return ChatOpenAI(
-        model=os.getenv("OPENAI_MODEL", "gpt-4"),
-        temperature=0.7  # 内容创作适合稍高的温度
-    )
+    config_path = None
+    for parent in [Path(__file__).resolve().parent, *Path(__file__).resolve().parents]:
+        candidate = parent / "model_configs.json"
+        if candidate.exists():
+            config_path = candidate
+            break
+
+    provider = os.getenv("MODEL_PROVIDER", "volc_engine")
+
+    if config_path is not None:
+        cfg = json.loads(config_path.read_text(encoding="utf-8")).get(provider, {})
+        if cfg.get("api_key"):
+            return LLM(
+                model=f"openai/{cfg['model']}",
+                base_url=cfg.get("base_url"),
+                api_key=cfg["api_key"],
+                temperature=temperature,
+            )
+
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        print("错误：未找到模型配置。请在项目根目录配置 model_configs.json，或设置环境变量 OPENAI_API_KEY。")
+        sys.exit(1)
+
+    model_name = os.getenv("OPENAI_MODEL", "gpt-4")
+    kwargs = {"model": model_name, "api_key": api_key, "temperature": temperature}
+    if os.getenv("OPENAI_BASE_URL"):
+        kwargs["base_url"] = os.getenv("OPENAI_BASE_URL")
+    return LLM(**kwargs)
 
 
 # ==================================================================================
@@ -192,11 +211,9 @@ def run_content_creation(topic: str):
 # ==================================================================================
 def main():
     """主入口"""
-    check_environment()
-    
     # 默认主题，可通过命令行参数修改
     topic = sys.argv[1] if len(sys.argv) > 1 else "人工智能"
-    
+
     run_content_creation(topic)
 
 

@@ -4,13 +4,12 @@ SEO专家智能体定义
 职责：确保内容在搜索引擎中获得良好表现
 """
 from crewai import Agent
-from langchain_openai import ChatOpenAI
 
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from config import settings
+from config import settings, create_llm
 
 
 def create_seo_agent() -> Agent:
@@ -24,15 +23,7 @@ def create_seo_agent() -> Agent:
     4. 建议相关的元数据（meta description, tags等）
     """
     
-    if not settings.llm:
-        raise ValueError("大模型配置未加载，请检查 model_configs.json")
-    
-    llm = ChatOpenAI(
-        model=settings.llm.model,
-        temperature=0.5,
-        api_key=settings.llm.api_key,
-        base_url=settings.llm.base_url
-    )
+    llm = create_llm(temperature=0.5)
     
     return Agent(
         role="SEO优化专家",

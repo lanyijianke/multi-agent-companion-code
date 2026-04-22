@@ -5,13 +5,12 @@
 特点：中等 temperature (0.7) 保证创造性
 """
 from crewai import Agent
-from langchain_openai import ChatOpenAI
 
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from config import settings
+from config import settings, create_llm
 
 
 def create_writer_agent() -> Agent:
@@ -25,15 +24,7 @@ def create_writer_agent() -> Agent:
     4. 保持原创性，提供独特视角
     """
     
-    if not settings.llm:
-        raise ValueError("大模型配置未加载，请检查 model_configs.json")
-    
-    llm = ChatOpenAI(
-        model=settings.llm.model,
-        temperature=0.7,  # 创作需要一定创造性
-        api_key=settings.llm.api_key,
-        base_url=settings.llm.base_url
-    )
+    llm = create_llm(temperature=0.7)  # 创作需要一定创造性
     
     return Agent(
         role="专业内容创作者",

@@ -31,6 +31,11 @@ import os
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, crew, task
 
+from _llm import build_llm
+
+# 共享 LLM 实例，自动从 model_configs.json 或环境变量读取配置
+_SHARED_LLM = build_llm()
+
 
 # ==================================================================================
 # [核心类] 职位发布自动化Crew
@@ -58,6 +63,7 @@ class JobPostingCrew:
         """创建职位分析师智能体"""
         return Agent(
             config=self.agents_config['job_analyst'],
+            llm=_SHARED_LLM,
             verbose=True,
         )
 
@@ -66,6 +72,7 @@ class JobPostingCrew:
         """创建内容撰写专家智能体"""
         return Agent(
             config=self.agents_config['content_writer'],
+            llm=_SHARED_LLM,
             verbose=True,
         )
 
@@ -74,6 +81,7 @@ class JobPostingCrew:
         """创建合规审核专家智能体"""
         return Agent(
             config=self.agents_config['compliance_reviewer'],
+            llm=_SHARED_LLM,
             verbose=True,
         )
 

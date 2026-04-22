@@ -5,13 +5,12 @@
 特点：客观严谨，提供建设性反馈
 """
 from crewai import Agent
-from langchain_openai import ChatOpenAI
 
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from config import settings
+from config import settings, create_llm
 
 
 def create_editor_agent() -> Agent:
@@ -25,15 +24,7 @@ def create_editor_agent() -> Agent:
     4. 提出具体的改进建议
     """
     
-    if not settings.llm:
-        raise ValueError("大模型配置未加载，请检查 model_configs.json")
-    
-    llm = ChatOpenAI(
-        model=settings.llm.model,
-        temperature=0.3,  # 审核需要客观准确
-        api_key=settings.llm.api_key,
-        base_url=settings.llm.base_url
-    )
+    llm = create_llm(temperature=0.3)  # 审核需要客观准确
     
     return Agent(
         role="资深内容编辑",

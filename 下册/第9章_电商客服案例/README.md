@@ -2,6 +2,8 @@
 
 本目录包含《多智能体开发实战》第9章案例的完整参考实现。该系统基于 **LangGraph 1.0+** 构建，展示了状态管理、条件路由、持久化和人在环 (Human-in-the-loop) 等核心能力。
 
+> **配套代码与书稿的关系**：书稿中的代码片段为概念示例，聚焦于 LangGraph 的图编排与状态设计。本目录下的配套代码是可直接运行的完整实现，包含 `config.py` 从根目录 `model_configs.json` 读取配置、多节点编排、FastAPI 入口、检查点持久化等工程化细节。
+
 ## 目录结构
 
 ```
@@ -68,15 +70,36 @@ pip install -r requirements.txt
 
 ### 启动服务
 
+两种方式任选其一：
+
 ```bash
+# 方式 1：直接运行 api.py（推荐，不用学 uvicorn 命令）
+python api.py
+
+# 方式 2：通过 uvicorn 启动（便于自定义 worker 数量等）
 uvicorn api:app --host 0.0.0.0 --port 8000
+```
+
+如果 8000 端口被占用，可以通过环境变量指定其它端口：
+
+```bash
+API_PORT=8765 python api.py
 ```
 
 ### 访问界面
 
-启动成功后访问：
-- **Web 聊天界面**: [http://localhost:8000/ui/](http://localhost:8000/ui/)
-- **API 文档 (Swagger)**: [http://localhost:8000/docs](http://localhost:8000/docs)
+启动成功后访问（`PORT` 按实际端口替换）：
+- **Web 聊天界面**: `http://localhost:PORT/ui/`
+- **API 文档 (Swagger)**: `http://localhost:PORT/docs`
+
+### 可配置的环境变量
+
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `API_PORT` | 8000 | API 服务监听端口 |
+| `API_HOST` | 0.0.0.0 | API 服务监听地址 |
+| `CHECKPOINT_DB_PATH` | `database/checkpoints.db` | LangGraph 检查点数据库路径 |
+| `API_BASE_URL` | `http://localhost:8000` | 压测脚本 `test_concurrency_simple.py` 连接的服务地址 |
 
 ### API 调用示例
 

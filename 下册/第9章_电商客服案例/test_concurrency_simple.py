@@ -1,10 +1,12 @@
 
 import asyncio
 import aiohttp
+import os
 import time
 import sys
 
-BASE_URL = "http://localhost:8001"
+# 可通过环境变量 API_BASE_URL 覆盖，默认与 api.py 的 API_PORT（8000）保持一致
+BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
 
 async def call_chat(session):
     print(f"[{time.strftime('%X')}] 发送聊天请求 (预计耗时较长)...")

@@ -4,13 +4,12 @@
 职责：验证关键事实的真实性，是内容准确性的最后防线
 """
 from crewai import Agent
-from langchain_openai import ChatOpenAI
 
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from config import settings
+from config import settings, create_llm
 from tools.search_tools import search_web
 
 
@@ -25,15 +24,7 @@ def create_fact_checker_agent() -> Agent:
     4. 确认所有引用的来源真实存在
     """
     
-    if not settings.llm:
-        raise ValueError("大模型配置未加载，请检查 model_configs.json")
-    
-    llm = ChatOpenAI(
-        model=settings.llm.model,
-        temperature=0.2,  # 事实核查需要高度准确
-        api_key=settings.llm.api_key,
-        base_url=settings.llm.base_url
-    )
+    llm = create_llm(temperature=0.2)  # 事实核查需要高度准确
     
     return Agent(
         role="事实核查专员",

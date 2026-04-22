@@ -15,10 +15,60 @@
 #   python 03_stock_analysis_demo.py AAPL
 # ==================================================================================
 
+import json
+import os
 import sys
-from crewai import Agent, Task, Crew, Process
+from pathlib import Path
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+from crewai import Agent, Task, Crew, Process, LLM
 from crewai.tools import tool
-from langchain_openai import ChatOpenAI
+
+
+# ==================================================================================
+# [模型配置]
+# ==================================================================================
+def build_llm(temperature: float = 0.2):
+    """创建 CrewAI LLM 客户端。
+
+    优先级：
+    1. 项目根目录 model_configs.json 中 MODEL_PROVIDER 指定的 provider（默认 volc_engine）
+    2. 环境变量 OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL
+    """
+    config_path = None
+    for parent in [Path(__file__).resolve().parent, *Path(__file__).resolve().parents]:
+        candidate = parent / "model_configs.json"
+        if candidate.exists():
+            config_path = candidate
+            break
+
+    provider = os.getenv("MODEL_PROVIDER", "volc_engine")
+
+    if config_path is not None:
+        cfg = json.loads(config_path.read_text(encoding="utf-8")).get(provider, {})
+        if cfg.get("api_key"):
+            return LLM(
+                model=f"openai/{cfg['model']}",
+                base_url=cfg.get("base_url"),
+                api_key=cfg["api_key"],
+                temperature=temperature,
+            )
+
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        print("错误：未找到模型配置。请在项目根目录配置 model_configs.json，或设置环境变量 OPENAI_API_KEY。")
+        sys.exit(1)
+
+    model_name = os.getenv("OPENAI_MODEL", "gpt-4")
+    kwargs = {"model": model_name, "api_key": api_key, "temperature": temperature}
+    if os.getenv("OPENAI_BASE_URL"):
+        kwargs["base_url"] = os.getenv("OPENAI_BASE_URL")
+    return LLM(**kwargs)
 
 # ==================================================================================
 # 步骤1：定义数据工具
@@ -164,7 +214,7 @@ def get_price_history(symbol: str) -> str:
 
 def create_crew(symbol: str) -> Crew:
     """创建股票分析Crew"""
-    llm = ChatOpenAI(model="gpt-4o")
+    llm = build_llm()
 
     # 数据研究员——需要工具获取数据
     researcher = Agent(

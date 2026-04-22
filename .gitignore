@@ -26,3 +26,19 @@ build/
 
 # Local demo artifacts
 下册/第3章_规划-执行-验证模式/pev_demo.db
+
+# 章节运行时产物（运行脚本后自动生成，不应提交）
+下册/第9章_电商客服案例/database/checkpoints.db*
+下册/第10章_内容创作案例/output/*.md
+下册/第11章_投资研究案例/output/*.txt
+上册/第10章_CrewAI框架技术深度解析/02_job_posting_demo/src/job_posting_crew/job_description.md
+
+# 环境变量文件（不应提交，避免泄露 API Key）
+.env
+.env.local
+
+# IDE/编辑器
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/

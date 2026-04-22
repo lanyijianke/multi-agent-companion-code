@@ -4,12 +4,20 @@
 # ===== 核心AI和框架依赖 =====
 openai>=1.10.0                    # OpenAI API客户端
 tiktoken>=0.7.0                   # Token 计算（第8章上下文传递优化示例依赖）
-pyautogen>=0.10.0                 # AutoGen多智能体框架 (使用最新稳定版)
-crewai>=0.11.0                    # CrewAI多智能体框架
-langgraph>=0.0.10                 # LangGraph图结构框架
-langchain>=0.1.0                  # LangChain框架
-langchain-core>=0.1.0             # LangChain核心
-langchain_openai                  # LangChain OpenAI集成
+# AutoGen 两代 API：pyautogen 为旧版 v0.2；autogen-agentchat/core/ext 为 v0.4+ 新版（上册第8章/下册第11章使用新版）
+pyautogen>=0.10.0                 # AutoGen 旧版（部分早期章节兼容）
+autogen-agentchat>=0.7.0          # AutoGen 新版 v0.4+
+autogen-core>=0.7.0
+autogen-ext>=0.7.0
+crewai>=1.8.0                     # CrewAI 多智能体框架（上册第10章/下册第10章）
+crewai-tools>=0.0.1
+litellm>=1.70.0                   # CrewAI 1.8+ 通过 LiteLLM 适配多厂商，必须安装
+langgraph>=0.2.0                  # LangGraph 图结构框架
+langgraph-checkpoint-sqlite>=2.0.0  # LangGraph SQLite 检查点（下册第9章）
+langchain>=0.2.0                  # LangChain 框架
+langchain-core>=0.2.0             # LangChain 核心
+langchain-openai>=0.1.0           # LangChain OpenAI 集成
+langchain-community>=0.2.0        # LangChain 社区工具（TavilySearchResults 等）
 mcp>=0.1.0                        # Model Context Protocol SDK
 fastmcp>=0.1.0                    # FastMCP framework for building MCP servers
 
@@ -30,6 +38,13 @@ requests>=2.25.0                  # HTTP客户端
 beautifulsoup4                    # HTML解析
 sseclient-py>=1.7.2               # SSE客户端
 aiohttp>=3.8.0                    # 异步HTTP客户端
+aiosqlite>=0.19.0                 # 异步 SQLite（下册第9章 LangGraph 检查点）
+fastapi>=0.115.0                  # Web 框架（下册第9章 API）
+uvicorn>=0.30.0                   # ASGI 服务器（下册第9章 API）
+
+# ===== 下册第11章 投资研究 专用依赖 =====
+yfinance>=0.2.0                   # 股票数据（第11章/上册第10章 03_stock_analysis）
+ta>=0.10.0                        # 技术分析指标（第11章）
 
 # ===== 测试和开发工具 =====
 pytest>=7.0.0                     # 测试框架

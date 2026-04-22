@@ -5,13 +5,12 @@
 特点：低 temperature (0.3) 保证信息准确性
 """
 from crewai import Agent
-from langchain_openai import ChatOpenAI
 
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from config import settings
+from config import settings, create_llm
 from tools.search_tools import search_web, search_news
 
 
@@ -26,15 +25,7 @@ def create_researcher_agent() -> Agent:
     4. 提炼关键信息，整理成结构化的研究报告
     """
     
-    if not settings.llm:
-        raise ValueError("大模型配置未加载，请检查 model_configs.json")
-    
-    llm = ChatOpenAI(
-        model=settings.llm.model,
-        temperature=0.3,  # 研究需要更准确，降低随机性
-        api_key=settings.llm.api_key,
-        base_url=settings.llm.base_url
-    )
+    llm = create_llm(temperature=0.3)  # 研究需要更准确，降低随机性
     
     return Agent(
         role="资深研究分析师",

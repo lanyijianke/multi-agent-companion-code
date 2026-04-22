@@ -18,8 +18,11 @@
 
 适配 AutoGen 0.4+ 新版本 API
 """
+import os
 import sys
 import asyncio
+from datetime import datetime
+from pathlib import Path
 
 from tools import (
     get_stock_info,
@@ -89,8 +92,12 @@ async def main():
     report = format_report(result)
     print("\n" + report)
     
-    # 保存报告
-    report_file = f"report_{symbol}.txt"
+    # 保存报告：默认写入 output/ 子目录（相对于 main.py 所在目录），
+    # 也可通过环境变量 REPORT_DIR 指定其它位置
+    output_dir = Path(os.getenv("REPORT_DIR", Path(__file__).parent / "output"))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    report_file = output_dir / f"{timestamp}_report_{symbol}.txt"
     try:
         with open(report_file, "w", encoding="utf-8") as f:
             f.write(report)

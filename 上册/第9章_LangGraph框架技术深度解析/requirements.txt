@@ -1,0 +1,20 @@
+# 第9章 LangGraph 框架技术深度解析 - 依赖清单
+# 安装命令: pip install -r requirements.txt
+# Python 版本要求: 3.10 或更高
+
+# === LangGraph 核心 ===
+langgraph>=0.2.0
+langchain>=0.2.0
+langchain-core>=0.2.0
+langchain-openai>=0.1.0
+
+# === 示例 02 工具依赖 ===
+# langchain-community 含 TavilySearchResults（配 TAVILY_API_KEY 使用真实搜索）
+# 没有 TAVILY_API_KEY 时脚本会自动使用内置 mock_search，无需安装 tavily-python
+langchain-community>=0.2.0
+
+# === 类型提示扩展（Python 3.10-3.12 需要）===
+typing-extensions>=4.5.0
+
+# === 环境变量管理（可选）===
+python-dotenv>=1.0.0

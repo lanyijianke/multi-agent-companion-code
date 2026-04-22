@@ -138,6 +138,32 @@ class Config:
 settings = Config()
 
 
+def create_llm(temperature: Optional[float] = None):
+    """基于 settings.llm 构建 CrewAI 的 LLM 客户端。
+
+    CrewAI 1.8+ 要求使用 crewai.LLM（底层 LiteLLM）才能正确路由到
+    火山引擎、硅基流动等兼容 OpenAI 协议的服务商。直接使用 langchain_openai.ChatOpenAI
+    会被 CrewAI 内部 create_llm 重新包装为 LLM 并丢失 base_url / api_key 配置。
+
+    Args:
+        temperature: 温度参数，若未指定则使用 settings.llm.temperature
+
+    Returns:
+        crewai.LLM 实例
+    """
+    from crewai import LLM
+
+    if not settings.llm:
+        raise ValueError("大模型配置未加载，请检查 model_configs.json 或 OPENAI_API_KEY 环境变量")
+
+    return LLM(
+        model=f"openai/{settings.llm.model}",
+        base_url=settings.llm.base_url,
+        api_key=settings.llm.api_key,
+        temperature=temperature if temperature is not None else settings.llm.temperature,
+    )
+
+
 if __name__ == "__main__":
     # 测试配置加载
     print("\n=== 配置验证 ===")

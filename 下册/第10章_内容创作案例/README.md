@@ -2,6 +2,8 @@
 
 本目录包含《多智能体协同开发实战》第10章的配套代码，展示如何使用 CrewAI 构建生产级的内容创作系统。
 
+> **配套代码与书稿的关系**：书稿中的代码片段（如 `llm = ChatOpenAI(model=settings.llm.model, ...)`）为概念示例，聚焦于五个 Agent 的角色分工与任务编排。配套代码将 Agent 使用的 LLM 统一收敛到 `config.py` 的 `create_llm()` helper——CrewAI 1.8+ 会在内部用 LiteLLM 重新包装 llm 参数，必须使用 `crewai.LLM(model="openai/...", base_url=..., api_key=...)` 才能正确路由到火山引擎等兼容 OpenAI 协议的服务商。
+
 ## 核心特性
 
 - **任务驱动协作**：5个专业 Agent 协作完成从研究到发布的完整流程

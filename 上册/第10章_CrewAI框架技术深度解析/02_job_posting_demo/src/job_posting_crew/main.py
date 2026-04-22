@@ -22,14 +22,6 @@ sys.path.insert(0, os.path.dirname(__file__))
 from crew import JobPostingCrew
 
 
-def check_environment():
-    """检查必要的环境配置"""
-    if not os.getenv("OPENAI_API_KEY"):
-        print("错误：请设置 OPENAI_API_KEY 环境变量")
-        print("示例：export OPENAI_API_KEY='sk-your-key'")
-        sys.exit(1)
-
-
 def run():
     """运行职位发布Crew"""
     
@@ -61,5 +53,4 @@ def run():
 
 
 if __name__ == "__main__":
-    check_environment()
     run()

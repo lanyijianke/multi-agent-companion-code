@@ -169,7 +169,11 @@ workflow.add_edge("output_guard", END)
 
 # 3. Compile with SQLite Persistence
 # 【生产特性】使用 SQLite 持久化会话状态，重启后会话可恢复
-DB_PATH = os.path.join(os.path.dirname(__file__), "database", "checkpoints.db")
+# 检查点数据库路径，可通过环境变量 CHECKPOINT_DB_PATH 覆盖，默认放在本章 database/ 目录下
+DB_PATH = os.getenv(
+    "CHECKPOINT_DB_PATH",
+    os.path.join(os.path.dirname(__file__), "database", "checkpoints.db"),
+)
 os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 
 def compile_graph(checkpointer):

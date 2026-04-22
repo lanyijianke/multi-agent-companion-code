@@ -14,14 +14,96 @@
 ==================================================================================
 """
 
+import json
+import os
+from pathlib import Path
 from typing import Annotated, Sequence, Literal
+
 from typing_extensions import TypedDict
 
-from langchain_openai import ChatOpenAI
-from langchain_community.tools.tavily_search import TavilySearchResults
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 from langchain_core.messages import BaseMessage, HumanMessage
+from langchain_core.tools import tool
+from langchain_openai import ChatOpenAI
 from langgraph.graph import END, StateGraph, add_messages
 from langgraph.prebuilt import ToolNode
+
+
+# ==================================================================================
+# [模型客户端构建]
+# ==================================================================================
+def build_chat_model():
+    """从 model_configs.json 或环境变量构建 ChatOpenAI 客户端。
+
+    优先级：
+    1. 项目根目录 model_configs.json 中 MODEL_PROVIDER 指定的 provider（默认 volc_engine）
+    2. 环境变量 OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL
+    """
+    config_path = None
+    for parent in [Path(__file__).resolve().parent, *Path(__file__).resolve().parents]:
+        candidate = parent / "model_configs.json"
+        if candidate.exists():
+            config_path = candidate
+            break
+
+    provider = os.getenv("MODEL_PROVIDER", "volc_engine")
+
+    if config_path is not None:
+        cfg = json.loads(config_path.read_text(encoding="utf-8")).get(provider, {})
+        if cfg.get("api_key"):
+            return ChatOpenAI(
+                model=cfg["model"],
+                base_url=cfg.get("base_url"),
+                api_key=cfg["api_key"],
+                temperature=0,
+            )
+
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError(
+            "未找到模型配置。请在项目根目录配置 model_configs.json，"
+            "或设置环境变量 OPENAI_API_KEY（及可选的 OPENAI_BASE_URL、OPENAI_MODEL）。"
+        )
+    model_name = os.getenv("OPENAI_MODEL", "gpt-4")
+    kwargs = {"model": model_name, "api_key": api_key, "temperature": 0}
+    if os.getenv("OPENAI_BASE_URL"):
+        kwargs["base_url"] = os.getenv("OPENAI_BASE_URL")
+    return ChatOpenAI(**kwargs)
+
+
+# ==================================================================================
+# [工具构建]
+# ==================================================================================
+def build_tools():
+    """构建示例工具列表。
+
+    如果配置了 TAVILY_API_KEY，使用真实的 Tavily 搜索；否则使用一个本地模拟工具，
+    保证读者在没有 Tavily 账号的情况下也能观察 Agent-Tool 循环的机制。
+    """
+    if os.getenv("TAVILY_API_KEY"):
+        from langchain_community.tools.tavily_search import TavilySearchResults
+        return [TavilySearchResults(max_results=1)]
+
+    @tool
+    def mock_search(query: str) -> str:
+        """搜索网络信息并返回简短结果。输入为查询关键词。"""
+        # 本地模拟数据，便于在没有外部搜索 API 的环境下运行示例
+        canned = {
+            "weather": "San Francisco 目前多云，气温 18 摄氏度，湿度 72%。",
+            "天气": "旧金山目前多云，气温 18 摄氏度，湿度 72%。",
+        }
+        lower = query.lower()
+        for key, answer in canned.items():
+            if key in lower:
+                return answer
+        return f"（模拟结果）未找到关于 “{query}” 的精确信息，请换一个关键词尝试。"
+
+    return [mock_search]
 
 
 # ===== 步骤1:定义State =====
@@ -34,13 +116,8 @@ class AgentState(TypedDict):
 
 
 # ===== 步骤2:配置工具和模型 =====
-# 定义可用工具:Tavily搜索(需要TAVILY_API_KEY环境变量)
-tools = [TavilySearchResults(max_results=1)]
-
-# 配置大模型并绑定工具
-# NOTE(Production): 在生产环境中应从环境变量或配置文件读取API密钥
-model = ChatOpenAI(model="gpt-4", temperature=0)
-model = model.bind_tools(tools)
+tools = build_tools()
+model = build_chat_model().bind_tools(tools)
 
 
 # ===== 步骤3:定义节点 =====
@@ -71,10 +148,9 @@ def should_continue(state: AgentState) -> Literal["continue", "end"]:
     messages = state["messages"]
     last_message = messages[-1]
 
-    if last_message.tool_calls:
+    if getattr(last_message, "tool_calls", None):
         return "continue"  # 需要调用工具,继续循环
-    else:
-        return "end"  # 不需要工具,结束
+    return "end"  # 不需要工具,结束
 
 
 # ===== 步骤5:构建图 =====
@@ -94,14 +170,14 @@ workflow.add_conditional_edges(
     {
         "continue": "action",  # 如果返回"continue",流转到action
         "end": END,  # 如果返回"end",结束流程
-    }
+    },
 )
 
 # 添加普通边:工具执行后返回agent
 workflow.add_edge("action", "agent")
 
 # 编译图
-# NOTE(Production): 添加recursion_limit防止无限循环
+# NOTE(Production): 调用时可通过 config={"recursion_limit": N} 限制递归深度
 graph = workflow.compile()
 
 
@@ -118,9 +194,9 @@ if __name__ == "__main__":
         for key, value in output.items():
             print(f"\n--- {key} 节点 ---")
             last_message = value["messages"][-1]
-            if hasattr(last_message, 'content'):
+            if hasattr(last_message, "content"):
                 print(f"内容: {last_message.content}")
-            if hasattr(last_message, 'tool_calls') and last_message.tool_calls:
+            if getattr(last_message, "tool_calls", None):
                 print(f"工具调用: {last_message.tool_calls}")
             print()
 

@@ -26,8 +26,10 @@
 """
 
 import asyncio
+import json
 import os
 import sys
+from pathlib import Path
 
 # 自动加载.env文件（如果存在）
 try:
@@ -44,26 +46,68 @@ from autogen_ext.models.openai import OpenAIChatCompletionClient
 
 
 # ==================================================================================
-# [环境验证]
+# [模型客户端构建]
 # ==================================================================================
-def check_environment():
-    """检查必要的环境配置"""
-    if not os.getenv("OPENAI_API_KEY"):
+def build_model_client():
+    """构建兼容 OpenAI 接口的模型客户端。
+
+    优先级：
+    1. 项目根目录 model_configs.json 中 MODEL_PROVIDER 指定的 provider（默认 volc_engine）
+    2. 环境变量 OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL
+
+    支持的 provider（在 model_configs.json 中配置）：volc_engine、openai、vectorengine、siliconflow 等。
+    """
+    # 向上查找 model_configs.json
+    config_path = None
+    for parent in [Path(__file__).resolve().parent, *Path(__file__).resolve().parents]:
+        candidate = parent / "model_configs.json"
+        if candidate.exists():
+            config_path = candidate
+            break
+
+    provider = os.getenv("MODEL_PROVIDER", "volc_engine")
+
+    if config_path is not None:
+        cfg = json.loads(config_path.read_text(encoding="utf-8")).get(provider, {})
+        if cfg.get("api_key"):
+            return OpenAIChatCompletionClient(
+                model=cfg["model"],
+                base_url=cfg.get("base_url"),
+                api_key=cfg["api_key"],
+                model_info={
+                    "vision": False,
+                    "function_calling": True,
+                    "json_output": False,
+                    "family": "unknown",
+                    "structured_output": False,
+                },
+            )
+
+    # 回退到环境变量
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
         print("=" * 60)
-        print("错误：请设置 OPENAI_API_KEY 环境变量")
+        print("错误：未找到有效的模型配置")
         print("=" * 60)
-        print()
-        print("方法1 - 使用.env文件（推荐）:")
-        print("  1. cp ../.env.example ../.env")
-        print("  2. 编辑.env填入API密钥")
-        print("  3. 重新运行此脚本")
-        print()
-        print("方法2 - 命令行导出:")
-        print("  export OPENAI_API_KEY='sk-your-key'")
-        print()
-        print("支持的API服务：OpenAI、火山引擎、智谱等兼容OpenAI的服务")
+        print("方法1（推荐）：在项目根目录创建 model_configs.json，填入对应 provider 的 api_key")
+        print("方法2：设置环境变量 OPENAI_API_KEY（及可选的 OPENAI_BASE_URL、OPENAI_MODEL）")
+        print("支持的 API 服务：OpenAI、火山引擎、硅基流动等兼容 OpenAI 的服务")
         print("=" * 60)
         sys.exit(1)
+
+    model_name = os.getenv("OPENAI_MODEL", "gpt-4")
+    kwargs = {"model": model_name, "api_key": api_key}
+    if os.getenv("OPENAI_BASE_URL"):
+        kwargs["base_url"] = os.getenv("OPENAI_BASE_URL")
+    if not model_name.startswith(("gpt-", "o1-", "o3-")):
+        kwargs["model_info"] = {
+            "vision": False,
+            "function_calling": True,
+            "json_output": False,
+            "family": "unknown",
+            "structured_output": False,
+        }
+    return OpenAIChatCompletionClient(**kwargs)
 
 
 # ==================================================================================
@@ -79,26 +123,8 @@ async def main():
     4. 循环往复，直到Critic满意（回复包含APPROVED）
     """
 
-    # 配置模型客户端
-    # 注意：如果使用非OpenAI模型，需要提供model_info
-    model_name = os.getenv("OPENAI_MODEL", "gpt-4")
-    
-    # 判断是否为OpenAI官方模型
-    is_openai_model = model_name.startswith("gpt-") or model_name.startswith("o1-") or model_name.startswith("o3-")
-    
-    if is_openai_model:
-        model_client = OpenAIChatCompletionClient(model=model_name)
-    else:
-        # 非OpenAI模型需要提供model_info
-        model_client = OpenAIChatCompletionClient(
-            model=model_name,
-            model_info={
-                "vision": False,
-                "function_calling": True,
-                "json_output": True,
-                "family": "unknown"
-            }
-        )
+    # 配置模型客户端（自动从 model_configs.json 或环境变量读取）
+    model_client = build_model_client()
 
     # ==================================================================================
     # [智能体定义]
@@ -181,5 +207,4 @@ async def main():
 # [入口]
 # ==================================================================================
 if __name__ == "__main__":
-    check_environment()
     asyncio.run(main())

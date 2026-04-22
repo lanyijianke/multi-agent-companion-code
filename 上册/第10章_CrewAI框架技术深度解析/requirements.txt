@@ -1,0 +1,18 @@
+# 第10章 CrewAI 框架技术深度解析 - 依赖清单
+# 安装命令: pip install -r requirements.txt
+# Python 版本要求: 3.12（CrewAI 1.8+ 要求 >=3.10，推荐 3.12）
+
+# === CrewAI 核心 ===
+crewai>=1.8.0
+crewai-tools>=0.0.1
+
+# === CrewAI 多厂商适配（必须！）===
+# CrewAI 1.8+ 通过 LiteLLM 适配各厂商的 OpenAI 兼容接口
+# 没有 litellm 时，crewai.LLM 构造会失败
+litellm>=1.70.0
+
+# === 示例 03 股票分析依赖 ===
+yfinance>=0.2.0
+
+# === 环境变量管理 ===
+python-dotenv>=1.0.0
