@@ -94,8 +94,8 @@ def build_tools():
         """搜索网络信息并返回简短结果。输入为查询关键词。"""
         # 本地模拟数据，便于在没有外部搜索 API 的环境下运行示例
         canned = {
-            "weather": "San Francisco 目前多云，气温 18 摄氏度，湿度 72%。",
-            "天气": "旧金山目前多云，气温 18 摄氏度，湿度 72%。",
+            "weather": "北京目前晴，气温 20 摄氏度，湿度 40%。",
+            "天气": "北京目前晴，气温 20 摄氏度，湿度 40%。",
         }
         lower = query.lower()
         for key, answer in canned.items():
@@ -184,7 +184,7 @@ graph = workflow.compile()
 # ===== 步骤6:运行示例 =====
 if __name__ == "__main__":
     # 用户提问
-    inputs = {"messages": [HumanMessage(content="What is the weather in San Francisco?")]}
+    inputs = {"messages": [HumanMessage(content="今天北京天气怎么样？")]}
 
     print("开始执行Agent工具循环...")
     print("=" * 80)

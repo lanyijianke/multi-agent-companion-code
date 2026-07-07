@@ -98,7 +98,7 @@ class JobPostingCrew:
 
     @task
     def write_job_description(self) -> Task:
-        """创建JD撰写任务"""
+        """创建职位描述撰写任务"""
         return Task(
             config=self.tasks_config['write_job_description'],
         )
