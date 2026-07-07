@@ -13,7 +13,7 @@
 核心概念：
 1. AssistantAgent - AutoGen的智能体抽象
 2. system_message - 定义智能体的角色和行为准则
-3. MaxMessageTermination - 限制最大对话轮次（安全机制）
+3. MaxMessageTermination - 限制最大消息条数（安全机制）
 4. TextMentionTermination - 通过关键词触发终止
 5. RoundRobinGroupChat - 轮流发言的团队模式
 
