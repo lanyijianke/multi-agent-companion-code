@@ -69,7 +69,7 @@ MOCK_STOCK_DATA = {
 
 def get_stock_info(symbol: str) -> Dict[str, Any]:
     """
-    获取股票基本信息和实时估值数据
+    获取股票基本信息和估值数据
     
     这个函数从 Yahoo Finance 获取股票的核心财务指标，包括当前价格、
     市值、市盈率、市净率等。这些数据是基本面分析的基础。
