@@ -25,7 +25,7 @@ try:
     AUTOGEN_AVAILABLE = True
 except ImportError:
     AUTOGEN_AVAILABLE = False
-    print("⚠️  autogen 未安装，请运行: pip install autogen-agentchat autogen-ext")
+    print('⚠️  autogen 未安装，请运行: pip install autogen-agentchat "autogen-ext[openai]"')
 
 
 FUNDAMENTALS_SYSTEM_MESSAGE = """你是一位资深的基本面分析师，拥有超过15年的股票分析经验。
@@ -99,7 +99,7 @@ def create_fundamentals_analyst(model_client=None):
         AssistantAgent: 配置好的基本面分析师智能体
     """
     if not AUTOGEN_AVAILABLE:
-        raise ImportError("autogen 未安装，请运行: pip install autogen-agentchat autogen-ext")
+        raise ImportError('autogen 未安装，请运行: pip install autogen-agentchat "autogen-ext[openai]"')
     
     if model_client is None:
         model_client = create_model_client()

@@ -3,7 +3,7 @@
 
 # AutoGen 框架 0.4+ (新版 API)
 autogen-agentchat>=0.4.0
-autogen-ext>=0.4.0
+autogen-ext[openai]>=0.4.0
 
 # HTTP 客户端 (支持代理)
 httpx[socks]

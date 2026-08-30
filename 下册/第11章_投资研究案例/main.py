@@ -50,7 +50,7 @@ async def main():
         print(f"❌ 系统初始化失败: {e}")
         print("\n请检查:")
         print("1. model_configs.json 是否配置正确")
-        print("2. 依赖是否已安装: pip install autogen-agentchat autogen-ext yfinance pandas ta")
+        print('2. 依赖是否已安装: pip install autogen-agentchat "autogen-ext[openai]" yfinance pandas ta')
         return
     
     # 获取股票代码
@@ -165,7 +165,7 @@ def demo_without_autogen():
     
     print("\n" + "=" * 60)
     print("提示: 安装 autogen-agentchat 后可体验完整的多智能体讨论功能")
-    print("安装命令: pip install autogen-agentchat autogen-ext")
+    print('安装命令: pip install autogen-agentchat "autogen-ext[openai]"')
     print("=" * 60)
 
 
