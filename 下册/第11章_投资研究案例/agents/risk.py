@@ -58,7 +58,7 @@ def create_risk_assessor(model_client=None):
         AssistantAgent: 配置好的风险评估师智能体
     """
     if not AUTOGEN_AVAILABLE:
-        raise ImportError("autogen 未安装，请运行: pip install autogen-agentchat autogen-ext")
+        raise ImportError('autogen 未安装，请运行: pip install autogen-agentchat "autogen-ext[openai]"')
     
     if model_client is None:
         from .fundamentals import create_model_client

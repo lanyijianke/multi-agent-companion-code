@@ -51,7 +51,7 @@
    本项目使用统一的虚拟环境，位于 `companion_code/venv`。
 
 ```bash
-source ../../../venv/bin/activate
+source ../../venv/bin/activate
 ```
 
 2. **安装本章依赖**:

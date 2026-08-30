@@ -31,7 +31,7 @@ try:
     AUTOGEN_AVAILABLE = True
 except ImportError:
     AUTOGEN_AVAILABLE = False
-    print("⚠️  autogen 未安装，请运行: pip install autogen-agentchat autogen-ext")
+    print('⚠️  autogen 未安装，请运行: pip install autogen-agentchat "autogen-ext[openai]"')
 
 
 class InvestmentResearchChat:
@@ -55,7 +55,7 @@ class InvestmentResearchChat:
             verbose: 是否显示详细的对话过程
         """
         if not AUTOGEN_AVAILABLE:
-            raise ImportError("autogen 未安装，请运行: pip install autogen-agentchat autogen-ext")
+            raise ImportError('autogen 未安装，请运行: pip install autogen-agentchat "autogen-ext[openai]"')
         
         self.verbose = verbose
         
